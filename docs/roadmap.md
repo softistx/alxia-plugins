@@ -14,6 +14,9 @@ What the alxia plugins give a host application, by stage. Plan:
 
 ## Next
 
+- **`@softistx/notifications-contracts`** (#2): the types, the `Recipients` port with
+  its conformance suite, the plugin's event and the GraphQL SDL.
+
 - **Notifications v1** (#2–#6): an in-app feed with a live unread count,
   queued mail with one-click unsubscribe, preferences per user and type,
   `notify()` for direct sends, and rules the host declares on its events.
