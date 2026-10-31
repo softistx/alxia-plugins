@@ -15,7 +15,7 @@ Non-goals (v1)
 - Runtime plugin loading or a marketplace. Composition is explicit, in the host's code, at build time.
 - Plugin-owned host data (parties, users, contacts). Plugins reach that data through ports only.
 - Push notifications and digests (v2). schoolz keeps its digests until v2.
-- Cross-process event delivery between apps. The bus is per app; the outbox is per org DB.
+- Cross-process event delivery between apps. The bus is per app; the outbox lives in each tenant's database (an org database, or the single database).
 - Kernel phase 2 (numbering, org settings, defineDocument). It starts with the invoicing plugin.
 
 ## 2. Architecture
@@ -96,21 +96,22 @@ Each port ships a conformance suite (`@softistx/notifications-contracts/testing`
 ### 2.4 Events and transactional outbox (`@alxia/events`)
 
 - **Envelope**: `{ id: ObjectId, type: "<module>.<entity>.<verb>", version: 1, tenant, occurredAt, actor, aggregate: { type, id }, payload }`. Event types and payload types live in the emitter's `-contracts`, or in host code for host events.
-- **Emit**: `events.emit(scope, event)` inserts into the org DB's `_outbox` collection **in the same Mongo session/transaction** as the domain write. Mongo must run as a replica set; test hosts use a single-node replica set.
-- **Relay**: one relay per process, with a leader lock in Redis (`@nxgt/redis`). It scans the outbox of each active tenant (each-database) for `dispatchedAt: null` in `_id` order. It enqueues one `@nxgt/redis` job per (event, subscriber) on queue `events.<module>`, with `jobId = <eventId>:<subscriber>` for dedupe, then sets `dispatchedAt`. A Mongo change stream can replace the poll later (Q3).
+- **Emit**: `events.emit(scope, event)` inserts into the tenant database's `_outbox` collection (the org database, or the single database) **in the same Mongo session/transaction** as the domain write. Mongo must run as a replica set; test hosts use a single-node replica set.
+- **Relay**: one relay per process, with a leader lock in Redis (`@nxgt/redis`). It scans the outbox of each active tenant through `eachTenant` (one fixed tenant on the `single` store) for `dispatchedAt: null` in `_id` order. It enqueues one `@nxgt/redis` job per (event, subscriber) on queue `events.<module>`, with `jobId = <eventId>:<subscriber>` for dedupe, then sets `dispatchedAt`. A Mongo change stream can replace the poll later (Q3).
 - **Delivery**: at-least-once. Each subscriber records `_inbox { eventId, subscriber }` (unique index) in the same transaction as its effects. A duplicate becomes a no-op.
 - **Ordering**: no global order. Relay order per tenant follows `_id`. Subscribers must tolerate reordering (compare `aggregate` version/`occurredAt`; never assume prior events arrived). Strict per-aggregate order, if ever needed, means queue group keys (not v1).
 - **Retention**: TTL index on `dispatchedAt` (7 days); `_inbox` TTL 30 days. Failed jobs follow the queue's `attempts`/backoff, then move to a dead-letter list surfaced by `jobs:failed`.
-- **Without Redis** (dev, tests): `events.drain(tenant)` runs subscribers in-process and in order. The test host calls it explicitly.
+- **Without Redis** (dev, tests): `events.drain(tenant)` runs subscribers in-process and in order (in `single` mode, `tenant` is the fixed one). The test host calls it explicitly.
 - **Hard dependencies**: a direct call through `api` is allowed only when the caller lists the callee in `dependsOn` (boundary test).
 
 ### 2.5 Tenancy (`@alxia/tenancy`)
 
-- **One model for every host** (owner, 2026-10-31): a shared **core** database (accounts, organisation registry, cross-organisation data) plus **one database per organisation**. This is operix's model today. schoolz moves to it in slice S0 (one database per school; accounts, families/guardians spanning schools and shared reference data stay in core).
-- `TenantStore` interface: `databaseOf(tenant)`, `scope(request)`, `eachTenant(fn)`, `provision(tenant)`. Implementation extracted from operix `src/core/tenancy/*`.
-- Request scope comes from a configurable header (default `x-organization-id`; schoolz keeps `x-school-id` through this option), with a membership check through a host port (`IsMember`).
+- **Multi-tenant hosts** (owner, 2026-10-31, decision 10): a shared **core** database (accounts, organisation registry, cross-organisation data) plus **one database per organisation**. This is operix's model today. **Single-tenant hosts** (decision 11) use the `single` store: one database. schoolz moves to the per-organisation model in slice S0 (one database per school; accounts, families/guardians spanning schools and shared reference data stay in core).
+- `TenantStore` interface: `databaseOf(tenant)`, `scope(request)`, `eachTenant(fn)`, `provision(tenant)`. Two implementations (owner, 2026-10-31, decision 11): `perOrganization` (core database plus one database per organisation, extracted from operix `src/core/tenancy/*`) and `single` (one database, a fixed tenant, no header; `eachTenant` visits that one tenant).
+- **Plugins work in both modes unchanged**: no plugin code, migration or job assumes more than one tenant or names a database. The plugin-kit test host runs each plugin's conformance specs in both modes.
+- `perOrganization`: request scope comes from a configurable header (default `x-organization-id`; schoolz keeps `x-school-id` through this option), with a membership check through a host port (`IsMember`). `single`: no header and no membership check; the scope always carries the fixed tenant, and access is left to `@alxia/access` permissions.
 - Plugin code touches only `ModuleMongo` handles from the scope. It never names a database.
-- `provision` runs `db:sync` (indexes) and migrations for every registered module, plugins included.
+- `provision` runs `db:sync` (indexes) and migrations for every registered module, plugins included, idempotently. On the `single` store it runs on the one database (at boot or through `db:migrate`).
 
 ### 2.6 Permissions (`@alxia/access`)
 
@@ -168,7 +169,7 @@ route("organizations/:slug", "routes/organization/layout.tsx", [
 ### 2.11 Testing strategy
 
 - **Unit**: rules, templates and preference resolution are pure functions, tested in their own package.
-- **Test host** (`@softistx/plugin-kit/test-host`): an in-memory Mongo replica set and a fake tenancy with two orgs. It registers the plugin plus a stub host module (users, an event emitter) and stub ports, and exposes `graphql(op, { org, user })`, `emit()`, `drain()`, `sentMails()` and `clock`. All `-api` integration specs run on it, including a tenant-isolation spec.
+- **Test host** (`@softistx/plugin-kit/test-host`): an in-memory Mongo replica set and a fake tenancy, either two orgs (`perOrganization`) or one (`single`). It registers the plugin plus a stub host module (users, an event emitter) and stub ports, and exposes `graphql(op, { org, user })`, `emit()`, `drain()`, `sentMails()` and `clock`. All `-api` integration specs run on it, including a tenant-isolation spec, which runs in `perOrganization` mode only; every other conformance spec runs in both modes.
 - **Contract**: port conformance suites run in each host. A host-side smoke spec boots the real host with the plugin.
 - **UI**: vitest + Testing Library with plugin mocks. Each host adds one Playwright spec per adopted plugin screen (phone viewport, axe).
 
@@ -206,8 +207,8 @@ Conventions: Conventional Commits. One integration branch `feat/<slug>` off `dev
 - Depends on: none.
 
 **K2 `@alxia/tenancy`**
-- Scope: `TenantStore` interface; core database + database-per-org implementation (organization-db, request-scope from a configurable header, organization-context with an `IsMember` port, each-database migrate/sync, provision); isolation spec.
-- Acceptance: operix tenancy specs ported and green; header name configurable (covers schoolz's `x-school-id`).
+- Scope: `TenantStore` interface; `perOrganization` store, core database + database-per-org (organization-db, request-scope from a configurable header, organization-context with an `IsMember` port, each-database migrate/sync, provision); `single` store (one database, fixed tenant); isolation spec.
+- Acceptance: operix tenancy specs ported and green; header name configurable (covers schoolz's `x-school-id`); a `single` store (one database, fixed tenant) passes the same `TenantStore` contract specs.
 - Depends on: K1.
 
 **K3 `@alxia/access`**
@@ -217,7 +218,7 @@ Conventions: Conventional Commits. One integration branch `feat/<slug>` off `dev
 
 **K4 `@alxia/events`**
 - Scope: envelope, `emit` in session, `_outbox`/`_inbox` collections and indexes (registered as a kernel module), relay with leader lock, `@nxgt/redis` dispatch, `drain()` for no-Redis runs, TTLs, dead-letter listing, emitted/subscribed type checks at boot.
-- Acceptance: specs for at-least-once (duplicate job, then one effect), crash between enqueue and `dispatchedAt` (dedupe by jobId), rollback (no outbox row), two-tenant isolation, ordering per tenant.
+- Acceptance: specs for at-least-once (duplicate job, then one effect), crash between enqueue and `dispatchedAt` (dedupe by jobId), rollback (no outbox row), two-tenant isolation, ordering per tenant; emit, relay and `drain` run unchanged on the `single` store.
 - Depends on: K1, K2.
 
 ### Phase O: operix-api adoption (effort `feat/alxia-kernel`)
@@ -241,7 +242,7 @@ Conventions: Conventional Commits. One integration branch `feat/<slug>` off `dev
 - Depends on: P0.
 
 **N2 notifications-api core.** Module factory; collections `notifications_items` (userId, type, templateKey, params, text (rendered fallback), link, readAt, eventId, unique `{userId, type, eventId}`), `notifications_preferences`; services `notify()` (direct send, exposed in `api`), list/unread/mark read; preferences per user and type with mandatory types; permissions and tier grants with the `roles` option (Q7); items rendered at read time in the viewer's locale, stored text as fallback (Q8); codes; texts en/fr; migrations; resolvers.
-- Acceptance: test-host specs for read-time rendering with the stored-text fallback, feed paging, unread count, read marking, own-feed-only guard, preference overrides, tenant isolation, idempotent `notify` with the same eventId.
+- Acceptance: test-host specs for read-time rendering with the stored-text fallback, feed paging, unread count, read marking, own-feed-only guard, preference overrides, tenant isolation (`perOrganization` only), idempotent `notify` with the same eventId.
 - Depends on: N1, K3.
 
 **N3 rules engine and mail.** Subscribers built from host `rules` (event, then `to()`, then `Recipients.contactsOf`, then preference filter, then in-app item and/or queued mail via `@nxgt/mail` on the host's `mails` queue). Base templates (layout, generic) as a Maizzle build read by `@nxgt/mail/renderer`, plus host templates as typed functions returning `Rendered` (Q2). Signed one-click unsubscribe tokens (`List-Unsubscribe`, `List-Unsubscribe-Post`). Delivery log `notifications_deliveries`.
@@ -332,4 +333,5 @@ All slices merged through their integration branches into `develop`. Packages pu
 | 7 | softistx/alxia-plugins: private Bun monorepo, changesets, independent versions, splittable. Packages `@softistx/<plugin>-api/-ui/-contracts` on GitHub Packages via GITHUB_TOKEN (`packages: write`, environment `npm`, branch develop). Consumers use a bunfig scope with `$GITHUB_TOKEN` (no `.npmrc`). |
 | 8 | Pilot: notifications v1 (feed, unread, realtime via subscription, queued mail, preferences per user and type; push and digests in v2). Host declares rules; plugin provides engine, templates and `notify()`. schoolz adopts first, then operix. |
 | 9 | The alxia-plugins session coordinates: plan, issues, roadmap, kernel work via agents, adoption PRs requested from app sessions. |
-| 10 | One tenancy model for every host: a shared core database plus one database per organisation (operix's model). schoolz is proposed to move to one database per school (S0), with cross-school data (accounts, families/guardians, reference data) kept in core. `@alxia/tenancy` ships this single strategy; the request header name is configurable. |
+| 10 | One tenancy model for every host: a shared core database plus one database per organisation (operix's model). schoolz is proposed to move to one database per school (S0), with cross-school data (accounts, families/guardians, reference data) kept in core. `@alxia/tenancy` ships this strategy for multi-tenant hosts; the request header name is configurable. Single-tenant hosts: decision 11. |
+| 11 | Plugins also run in a single-tenant host (2026-10-31): `@alxia/tenancy` ships a `single` store (one database, fixed tenant) beside `perOrganization`, and plugin specs run in both modes (the tenant-isolation spec in `perOrganization` only). |
