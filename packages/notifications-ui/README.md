@@ -15,6 +15,7 @@ the registry setup).
 bun add @softistx/notifications-ui @softistx/plugin-kit \
   @nxgt/material graphql-sse react react-dom react-router typescript
 bun add -d @react-router/dev   # for notificationsRoutes in routes.ts
+bun add -d msw @nxgt/msw-graphql   # only to use the mocks
 ```
 
 Peers: `@nxgt/material` (`^3.88.0`), `graphql-sse` (`^2.5.0`), `react` and
@@ -29,6 +30,8 @@ Peers: `@nxgt/material` (`^3.88.0`), `graphql-sse` (`^2.5.0`), `react` and
 | --- | --- | --- |
 | `.` | `notificationsUi` | The `UiPlugin` manifest: menu (`feed` in the side menu, `preferences` in settings, both for `notifications:read`), en/fr locales, mocks. |
 | `.` | `notificationSubscriptions` | `{ NotificationUnreadCountChanged, NotificationAdded }` documents, to spread into the host's subscription proxy `allow`. |
+| `.` | `NotificationAddedDocument`, `UnreadCountChangedDocument` | The two subscription documents on their own, for a host that builds its `allow` list by hand. |
+| `.` | `NAMESPACE` | `'notifications'`: the i18n namespace of the plugin's texts (`UiPlugin.name`). |
 | `.` | `mocks`, `resetStore`, `VALID_UNSUBSCRIBE_TOKEN` | The msw handlers, seed, and the token the mocks accept. |
 | `.` | `FeedData`, `NotificationNode`, `NotificationPage`, `NotificationPreference` | Types. |
 | `./bell` | `NotificationsBell` | The bell for the shell (props below). |
@@ -106,4 +109,4 @@ import { notificationsUi } from '@softistx/notifications-ui';
 const messages = mergeLocales('fr', hostMessages, [notificationsUi]);
 ```
 
-Without a provider the screens show their English text.
+The namespace is `NAMESPACE` (`'notifications'`): keys read `notifications.feed.title`. Without a provider the screens show their English text.

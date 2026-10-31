@@ -1,9 +1,11 @@
 # Troubleshooting
 
-## `pluginRoute("@softistx/notifications-ui/routes/feed"): ... does not exist; was @softistx/notifications-ui built?`
+## `pluginRoute("..."): <path> does not exist; was @softistx/notifications-ui built?`
 
 `notificationsRoutes` resolves the compiled route modules. In this repository
-run `bun run build` first; in a host, reinstall the package.
+run `bun run build` first; in a host, reinstall the package. The same helper
+also throws `... has no export "./routes/x"` (an outdated package) and
+`... is not installed above <appDirectory>` (install it, or pass `appDirectory`).
 
 ## `TypeError: context.get is not a function` (or a missing host) in a loader
 
@@ -27,3 +29,16 @@ the viewer has no session.
 ## The unsubscribe button is disabled
 
 The link has no `token` query parameter. Open the link from the email again.
+
+## 401 `Sign in first.`
+
+A signed-in route (`feed`, `preferences`, `bell`) ran with `host.session === null`.
+Mount `notificationsRoutes` inside the host's authenticated layout; only
+`notificationsPublicRoutes` may be reached without a session.
+
+## The unsubscribe page says the link has expired or is not valid
+
+The token is rejected by the API (expired, altered, or signed with another
+secret): the page shows an error notice and nothing is unsubscribed. Use the
+link of a more recent email, or change the choices in the notification
+settings.
