@@ -36,7 +36,8 @@ Everything comes from the package root (`.`).
 | `NotificationsErrorCode` | type | One of `CODES`. |
 | `DEFAULT_ROLES` | const | The default `roles` option: `admin`, `manager`, `member`. |
 | `RoleTiers` | type | The shape of the `roles` option. |
-| `GENERIC_TEMPLATE` | const | The template key of items created from a `title` instead of a `templateKey`. |
+| `GENERIC_TEMPLATE` | const | The texts key prefix (`notifications.generic`) of items created from a `title` instead of a `templateKey`. Not the base e-mail called `generic`, which is a mail name. |
+| `NotificationsResolverContext` | type | What the module's resolvers read from the host's GraphQL context. See [Host GraphQL context](#host-graphql-context). |
 | `Texts` | type | Texts per locale: `{ en: { key: 'text' } }`. |
 | `NotificationsApi` | type | What `notifications.api` offers other modules (`notify`). |
 | `NotificationsOptions`, `MailOptions` | types | The options of `notificationsModule`, and its `mail` part. |
@@ -86,6 +87,24 @@ it is part of the module, so the `@alxia/tenancy` store that was given the
 registry runs it with the rest of its migrations, per tenant, when you migrate
 your tenants.
 
+### Host GraphQL context
+
+The resolvers read the host's GraphQL context through the exported type
+`NotificationsResolverContext`: the guard context of `@alxia/access` (the
+viewer and the member's tenant source) plus `tenancy`, the host's tenancy
+store (`core`, `databaseOf(tenant)` and `forModule(source, name)`). A host
+that builds its context from `@alxia/tenancy` and `@alxia/access` already
+satisfies it; a test host or a custom context checks itself against it:
+
+```ts
+import type { NotificationsResolverContext } from '@softistx/notifications-api';
+
+const context = buildContext(request) satisfies NotificationsResolverContext;
+```
+
+The public `unsubscribeNotifications` mutation reads only `tenancy`, since the
+signed token names the tenant.
+
 ## Notify from another module
 
 List `notifications` in your module's `dependsOn`, then call its `api` with the
@@ -109,7 +128,7 @@ const result = await notifications.api.notify(
 `result.status` is one of:
 
 - `created`: the notification was written.
-- `duplicate`: the same `{userId, type, eventId}` was notified before; nothing is written.
+- `duplicate`: the same `{userId, type, eventId}` was notified before; nothing is written. The item is looked up before it is created, so a repeat inside a subscriber's transaction returns `duplicate` and does not abort that transaction.
 - `muted`: the user switched the in-app channel of that type off. A mandatory type is never muted. `muted` wins over `duplicate`: a muted user notified again with the same `eventId` gets `muted`.
 
 Two more rules:
@@ -169,14 +188,18 @@ channels from the type's defaults and the user's preferences
 - **in-app** (channel on): `api.notify` with `eventId` = the event's id. The item
   uses the texts `<template>.title`/`.body` (or `<type>.title`/`.body`) when
   the host defines them, else the params' `title` and `body`. A `link` param
-  becomes the item's link.
+  becomes the item's link. The base e-mail's name `generic` is never a texts
+  key: with `template: 'generic'` the keys tried are `<type>.title`/`.body`.
 - **mail** (only when the rule has a `template`, the channel is on and the
   contact has an address): the mail is rendered in the contact's locale and
   added to `ports.mails` as a `MailJob` with `idempotencyKey` and queue job id
   = a hash of `tenant/type/eventId/userId`, tags `{ notification: <type> }`,
   and the `List-Unsubscribe` / `List-Unsubscribe-Post` headers (`listUnsubscribe`
   from `@nxgt/mail`; left out for a mandatory type). A rule without a
-  `template` sends no mail.
+  `template` sends no mail. With a base template the title and body come from
+  the host's texts in the contact's locale (`<template>.title`/`.body`, then
+  `<type>.title`/`.body`), else from the `title` and `body` params; with none of
+  them the mail is skipped with the reason `no-text` and the event goes on.
 
 `ports.mails` has this shape (`MailsQueue`):
 
@@ -191,16 +214,19 @@ fits; the mail code itself only calls `add`. `@nxgt/redis` is also a peer
 of this package, for the realtime channel.
 
 A rule that cannot work (unknown type or template, a `template` without
-`mail` and `ports.mails`, a secret under 32 characters) throws when the module
-is built, not at the first event.
+`mail` and `ports.mails`, a secret under 32 characters, two rules with the same
+`event` and `type`, a rule on `notifications.notification.created`) throws when
+the module is built, not at the first event. To notify one event in two ways,
+give the rules two types.
 
 ### Templates
 
 Two kinds, found by the rule's `template` name (the host's win):
 
 - **Base templates**, built with Maizzle (`@nxgt/mail-i18n`) at the package's
-  build and read at run time by `@nxgt/mail/renderer`. `generic` takes the
-  params `title` and `body`; with a `link` param it is the action variant
+  build and read at run time by `@nxgt/mail/renderer`. `generic` takes its
+  title and body from the host's texts or the `title` and `body` params, in the
+  order the mail bullet above gives; with a `link` param it is the action variant
   (button with `actionLabel`, default the `notifications.action.open` text).
   Built in `en` and `fr`; the contact's locale is matched with `pickLocale`
   (`fr-CA` gets `fr`, an unknown language gets `en`). The footer shows `brand`
@@ -261,7 +287,7 @@ type, is `notifications.errors.invalid-unsubscribe`; a mandatory type is
 (`in-app` or `mail`), unique: the row is written first and is the lock that
 makes a redelivered event send one mail. `status` is `queued` (mail handed to
 the queue), `created`, `duplicate`, `muted` or `skipped`; a skipped row has a
-`reason`: `opted-out`, `no-address`, `inactive` or `unknown-user`. A mail row
+`reason`: `opted-out`, `no-address`, `inactive`, `unknown-user` or `no-text`. A mail row
 also keeps the `template`, the `locale` and the queue `jobId`.
 
 ### Building the base templates

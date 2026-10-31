@@ -55,7 +55,8 @@ export async function sendMailJob(mailer: Mailer, job: MailJob): Promise<void> {
 }
 
 const BASE = ['generic', 'generic-action'] as const;
-export const BASE_TEMPLATE = 'generic';
+/** The name of the base e-mail a rule asks for with `template: 'generic'`: a mail name, never a texts key (see `GENERIC_TEMPLATE` in `texts.ts`). */
+export const GENERIC_MAIL = 'generic';
 
 /** The folder `scripts/build-mail.ts` wrote, found from this file whether it runs from `src/` or `dist/`. */
 function builtDir(): string {
@@ -70,7 +71,9 @@ function builtDir(): string {
 	);
 }
 
-/** The shipped base templates, read once on first use. */
+let renderer: MailRenderer | undefined;
+
+/** The shipped base templates; the renderer is read once, on first use. */
 export function baseTemplates(): {
 	render(
 		name: (typeof BASE)[number],
@@ -78,7 +81,6 @@ export function baseTemplates(): {
 		wanted: string,
 	): { rendered: MailRendered; locale: string };
 } {
-	let renderer: MailRenderer | undefined;
 	return {
 		render(name, variables, wanted) {
 			renderer ??= createMailRenderer({ dir: builtDir() });

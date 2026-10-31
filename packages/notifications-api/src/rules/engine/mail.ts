@@ -4,11 +4,11 @@ import type {
 	Contact,
 	NotificationType,
 } from '@softistx/notifications-contracts';
-import { NotificationsError } from '../../errors';
-import { lookup, type Params } from '../../render';
+import { lookup, type Params, renderTemplate } from '../../render';
 import type { Texts } from '../../texts';
 import { baseTemplates, type MailJob } from '../mail';
 import { signUnsubscribeToken } from '../token';
+import { textKeys } from './keys';
 import { record, text } from './record';
 import type { EngineScope, MailConfig } from './types';
 
@@ -24,7 +24,7 @@ export interface MailTarget {
 	readonly params: Params;
 }
 
-type SkipReason = 'opted-out' | 'no-address';
+type SkipReason = 'opted-out' | 'no-address' | 'no-text';
 
 /** Logs that a mail was not sent, and why. */
 export async function skipMail(
@@ -45,7 +45,7 @@ export async function skipMail(
 function render(
 	target: MailTarget,
 	unsubscribeUrl: string,
-): { rendered: Rendered; locale: string } {
+): { rendered: Rendered; locale: string } | undefined {
 	const { mail, params, contact, template } = target;
 	const host = mail.templates[template];
 	if (host) {
@@ -56,16 +56,19 @@ function render(
 		};
 		return { rendered: host(params, context), locale: contact.locale };
 	}
-	const title = text(params, 'title');
-	if (title === undefined) {
-		throw new NotificationsError('notifications.errors.unknown-template', {
-			templateKey: template,
-		});
+	// The host's texts first, as for the in-app item; the params' own words after.
+	let words: { title: string; body: string | null } | undefined;
+	for (const key of textKeys(template, target.type.key)) {
+		words = renderTemplate(target.texts, contact.locale, key, params);
+		if (words) break;
 	}
+	const title = words?.title ?? text(params, 'title');
+	// Nothing to say: the caller logs a skip, a throw would roll the event back.
+	if (title === undefined) return undefined;
 	const link = text(params, 'link');
 	const variables: Record<string, string> = {
 		title,
-		body: text(params, 'body') ?? '',
+		body: (words ? words.body : text(params, 'body')) ?? '',
 		brand: mail.brand,
 		unsubscribeUrl,
 	};
@@ -103,7 +106,9 @@ export async function deliverMail(
 		type: type.key,
 	});
 	const unsubscribeUrl = mail.unsubscribeUrl(token);
-	const { rendered, locale } = render(target, unsubscribeUrl);
+	const made = render(target, unsubscribeUrl);
+	if (made === undefined) return skipMail(scope, row, 'no-text');
+	const { rendered, locale } = made;
 
 	// The unique row is the lock: a redelivered event finds it and sends nothing more.
 	const jobId = createHash('sha256')

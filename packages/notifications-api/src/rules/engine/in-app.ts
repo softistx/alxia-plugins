@@ -2,6 +2,7 @@ import { NotificationsError } from '../../errors';
 import type { Params } from '../../render';
 import type { NotifyInput } from '../../service';
 import type { Texts } from '../../texts';
+import { textKeys } from './keys';
 import { text } from './record';
 import type { AnyRule } from './types';
 
@@ -24,8 +25,8 @@ export function inAppInput(
 		eventId,
 		...(link === undefined ? {} : { link }),
 	};
-	for (const key of [rule.template, rule.type]) {
-		if (key !== undefined && hasText(texts, key)) {
+	for (const key of textKeys(rule.template, rule.type)) {
+		if (hasText(texts, key)) {
 			return { ...base, templateKey: key, params };
 		}
 	}

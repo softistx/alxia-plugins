@@ -1,7 +1,7 @@
 /**
  * Builds the base e-mails: `maizzle build` in `mail/`, which writes the HTML
  * and text of each e-mail per locale, and the manifest, to `mails/`. Then
- * checks the manifest is a format `@nxgt/mail` 1.0.0 reads and that exactly
+ * checks the manifest is a format `@nxgt/mail` 1.2.0 reads and that exactly
  * the promised e-mails were built. Run by the package's `build`; a host never
  * runs it, the package ships `mails/`.
  */
@@ -31,7 +31,7 @@ export function manifestProblem(manifest: BuiltManifest): string | null {
 		return `build-mail: manifest format ${String(manifest.formatVersion)}, where @nxgt/mail-i18n writes ${MANIFEST_FORMAT}`;
 	}
 	if (MANIFEST_FORMAT > PEER_FLOOR_READS) {
-		return `build-mail: manifest format ${MANIFEST_FORMAT} is newer than @nxgt/mail 1.0.0 reads (${PEER_FLOOR_READS}): raise the peer's floor`;
+		return `build-mail: manifest format ${MANIFEST_FORMAT} is newer than @nxgt/mail 1.2.0 reads (${PEER_FLOOR_READS}): raise the peer's floor`;
 	}
 	const built = Object.keys(manifest.emails).sort();
 	const same =

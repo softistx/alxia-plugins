@@ -1,10 +1,8 @@
 import { ConflictError } from '@nxgt/mongo';
 import { notificationCreated } from '@softistx/notifications-contracts';
-import { NotificationsError } from '../errors';
 import { resolveChannels } from '../preferences';
-import { type Params, type Rendered, renderTemplate } from '../render';
-import { GENERIC_TEMPLATE } from '../texts';
-import { localeOf, tenantIdOf, typeOf } from './context';
+import { tenantIdOf, typeOf } from './context';
+import { textOf } from './text';
 import type {
 	NotificationsMongo,
 	NotifyInput,
@@ -30,33 +28,16 @@ export async function notify(
 		return { status: 'muted' };
 	}
 
-	const templateKey =
-		input.templateKey ?? (input.title !== undefined ? GENERIC_TEMPLATE : '');
-	const params: Params =
-		input.templateKey === undefined
-			? { title: input.title ?? '', body: input.body ?? '' }
-			: (input.params ?? {});
-	const locale = await localeOf(ctx, input.userId, tenantIdOf(scope));
-	const rendered =
-		templateKey === ''
-			? undefined
-			: renderTemplate(ctx.texts, locale, templateKey, params);
-	const text: Rendered | undefined =
-		rendered ??
-		(input.title === undefined
-			? undefined
-			: { title: input.title, body: input.body ?? null });
-	if (!text) {
-		throw new NotificationsError('notifications.errors.unknown-template', {
-			templateKey,
-		});
-	}
+	const { templateKey, params, text } = await textOf(ctx, scope, input);
 	const tenantId = tenantIdOf(scope);
-	const write = async (mongo: NotificationsMongo): Promise<string> => {
+	const key = { userId: input.userId, type: type.key, eventId: input.eventId };
+	const write = async (mongo: NotificationsMongo): Promise<NotifyResult> => {
+		// Looked up first, never caught from the unique index: inside a subscriber's
+		// transaction a duplicate-key error aborts it, so a repeat must not reach the insert.
+		const winner = await mongo.db.notifications_items.findFirst(key);
+		if (winner) return { status: 'duplicate', id: winner._id.toHexString() };
 		const created = await mongo.db.notifications_items.create({
-			userId: input.userId,
-			type: type.key,
-			eventId: input.eventId,
+			...key,
 			templateKey,
 			params,
 			text,
@@ -77,23 +58,18 @@ export async function notify(
 				}),
 			);
 		}
-		return id;
-	};
-	try {
-		// The item and its event commit together; `transaction` joins the caller's (a subscriber's) when there is one.
-		const id =
-			ctx.events && scope.mongo.transaction
-				? await scope.mongo.transaction(write)
-				: await write(scope.mongo);
 		return { status: 'created', id };
+	};
+	// The item and its event commit together; `transaction` joins the caller's (a subscriber's) when there is one.
+	if (ctx.events && scope.mongo.transaction) {
+		return scope.mongo.transaction(write);
+	}
+	try {
+		return await write(scope.mongo);
 	} catch (error) {
-		// The unique index on { userId, type, eventId } decides.
+		// Outside any transaction of ours a concurrent insert can still win the unique index: the winner decides.
 		if (!(error instanceof ConflictError)) throw error;
-		const winner = await collection.findFirst({
-			userId: input.userId,
-			type: type.key,
-			eventId: input.eventId,
-		});
+		const winner = await collection.findFirst(key);
 		if (!winner) throw error;
 		return { status: 'duplicate', id: winner._id.toHexString() };
 	}
