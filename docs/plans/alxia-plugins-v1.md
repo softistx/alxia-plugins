@@ -1,6 +1,6 @@
 # alxia plugins — implementation plan v1
 
-Status: approved by the owner on 2026-10-31 (decisions in §10). Coordinating session: `softistx/alxia-plugins`.
+Status: approved by the owner on 2026-10-31 (decisions in §10). Coordinating session: `softistx/alxia-plugins`. Tracking issue: #7. Roadmap: [docs/roadmap.md](../roadmap.md).
 Pilot: notifications v1. Kernel: public `softistx/alxia` (`@alxia/*`, npm). Plugins: private `softistx/alxia-plugins` (`@softistx/*`, GitHub Packages).
 
 ## 1. Goals and non-goals
@@ -303,15 +303,15 @@ Critical path: K1 → K2 → K3/K4 → O1 → P0 → N1 → N2 → N3 → S1 →
 - **R7** schoolz notification data migration (guardian notifications, unsubscribe tokens). Old mail links must keep working after cutover.
 - **R8** SDL name collisions between host and plugin types. Mitigated by the plugin-type prefix rule and the CI check.
 
-## 8. Open technical questions (for the coordinating session)
+## 8. Technical questions, settled by the coordinating session (2026-10-31)
 
-- **Q2** Mail templates format: reuse the hosts' current templates (schoolz `*.mail.ts`) as typed render functions, or adopt an `@nxgt/mail` template primitive. Check what `@nxgt/mail` offers first.
-- **Q3** Relay trigger: poll interval vs change streams. Start with polling (simple, every 1–2s with backoff) and measure.
-- **Q4** Should `plugin-kit`'s UI manifest and route helper move to a public `@alxia/plugins` once a second plugin exists?
-- **Q5** BFF context contract: how a plugin route gets the host's `execute()` and session, either a typed `context.get(pluginHost)` set by the host server or a factory argument.
-- **Q6** Changesets with Bun: confirm `bun publish` (`workspace:*` rewrite, GitHub Packages auth) vs `changeset publish`.
-- **Q7** Role-name mapping for `defaultGrants` across hosts (operix roles vs schoolz staff and guardian roles).
-- **Q8** Notification text: render at creation (stored text, stable history) or at read time (follows locale changes). Recommendation: store `templateKey` + params and render at read time, with stored text as a fallback.
+- **Q2 Mail templates**: on `@nxgt/mail`. The plugin's base templates (layout, generic) are a Maizzle build shipped in `-api` and read by `@nxgt/mail/renderer` (`createMailRenderer`). A host template is a typed function `(params, { locale }) => Rendered`, so schoolz's `*.mail.ts` move over as functions. Locale through `pickLocale`, unsubscribe headers through `listUnsubscribe`.
+- **Q3 Relay trigger**: polling, about 1 s, backing off to 5 s when the outbox is empty. Change streams only if measurements call for them.
+- **Q4 Public `@alxia/plugins`**: deferred until a second plugin exists (roadmap: Later).
+- **Q5 BFF context contract**: plugin-kit exports a React Router context key (`pluginHostContext`, from `createContext`). The host server sets it once (`execute()`, the session, the viewer's permissions) in its middleware or `getLoadContext`; plugin loaders read `context.get(pluginHostContext)`. No factory argument, so route modules stay plain files.
+- **Q6 Publishing**: alxia's `scripts/publish.ts` pattern (`bun publish` per package whose version is not on the registry, in dependency order; `changeset version` only for versioning). Auth through `bunfig.toml` with `$GITHUB_TOKEN`. Proven by P0's dummy publish.
+- **Q7 Role mapping**: a plugin's `defaultGrants` name three generic tiers, `admin`, `manager`, `member`. The factory takes `roles: { admin: [...], manager: [...], member: [...] }`, mapping each tier to host role names (operix: owner/admin, managers, members; schoolz: direction, staff, guardians). Own-feed access never depends on a grant: it is `requireSelf`.
+- **Q8 Notification text**: store `templateKey` + params, render at read time in the viewer's locale, with the rendered text stored as a fallback when a template disappears.
 
 (Q1, the schoolz tenancy strategy, was settled by the owner: decision 10.)
 
