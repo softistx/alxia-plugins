@@ -1,0 +1,34 @@
+{
+	"menu": {
+		"feed": "Notifications",
+		"preferences": "Notification settings"
+	},
+	"feed": {
+		"title": "Notifications",
+		"settings": "Notification settings",
+		"loadFailed": "The notifications could not be read.",
+		"actionFailed": "That change could not be saved."
+	},
+	"preferences": {
+		"title": "Notification settings",
+		"description": "Choose how each kind of notification reaches you.",
+		"inApp": "In the app",
+		"email": "By email",
+		"mandatory": "Required: this one cannot be turned off.",
+		"saveFailed": "The change to \"{label}\" could not be saved.",
+		"emptyTitle": "Nothing to set up yet",
+		"emptyDescription": "No kind of notification can be configured for now."
+	},
+	"unsubscribe": {
+		"title": "Unsubscribe from emails",
+		"description": "You will stop receiving this kind of email. You can switch it back on in your notification settings.",
+		"confirm": "Unsubscribe",
+		"missingToken": "This unsubscribe link is incomplete. Open the link from the email again.",
+		"doneTitle": "You are unsubscribed",
+		"doneDescription": "We will not send you these emails any more.",
+		"failed": "This link has expired or is not valid. Use the link from a more recent email, or change your choices in the notification settings."
+	},
+	"bell": {
+		"viewAll": "View all notifications"
+	}
+}
