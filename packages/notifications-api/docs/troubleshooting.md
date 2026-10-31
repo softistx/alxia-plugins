@@ -68,7 +68,9 @@ was handed to your `mails` queue (check your worker next), and `status:
 - `unknown-user`: `contactsOf` returned nothing for that id in this tenant.
 - `no-text`: the rule uses the base template (`generic`) and neither the host's
   texts (`<type>.title`, in the contact's locale chain) nor the `title` param
-  gave it a subject. Add the texts, or return `title` from `params`.
+  gave it a subject. Add the texts, or return `title` from `params`. The same
+  reason is logged on the `in-app` row of a rule that has no texts and no
+  `title` either.
 
 No row at all means the rule did not run for that user: the rule has no
 `template`, the event type does not match, or `to()` did not return the id.

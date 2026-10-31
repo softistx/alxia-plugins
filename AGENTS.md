@@ -29,7 +29,7 @@ vitest for `-ui`), not the whole suite.
 
 ## Ownership (plan §2.7, §2.8)
 
-- Collections `<plugin>_*`; migration ids `<plugin>/NNNN-slug`, forward-only;
+- Collections `<plugin>_*`; migration ids `<plugin>.NNNN-slug` (`@nxgt/mongo` refuses `/`), forward-only;
   error codes `<plugin>.errors.<slug>`; UI strings under the namespace `<plugin>`.
 - The SDL uses only `extend type Query|Mutation|Subscription` and its own types,
   every one prefixed with the plugin's name (`Notification*`, inputs too).
@@ -41,7 +41,7 @@ vitest for `-ui`), not the whole suite.
 ## Rules for every package
 
 - A route module is a plain file reading `context.get(pluginHostContext)`.
-- No `any` in public types; a file or function with two jobs is split.
+- No `any` in public types, except the `AnyStore` / `AnyScope` aliases of the plugin-kit test host; a file or function with two jobs is split.
 - Every UI GraphQL document has a spec that validates it against the stub and
   the contracts SDL.
 - One changeset per package, describing its shipped surface; the README names

@@ -41,10 +41,16 @@ async function deliverInApp(
 			reason: 'opted-out',
 		});
 	}
-	const result = await deps.notify(
-		scope,
-		inAppInput(deps.texts, rule, userId, eventId, params),
-	);
+	const input = inAppInput(deps.texts, rule, userId, eventId, params);
+	if (input === undefined) {
+		return log(scope, {
+			...row,
+			...blank,
+			status: 'skipped',
+			reason: 'no-text',
+		});
+	}
+	const result = await deps.notify(scope, input);
 	await log(scope, { ...row, ...blank, status: result.status, reason: null });
 }
 

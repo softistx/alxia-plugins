@@ -199,7 +199,7 @@ channels from the type's defaults and the user's preferences
   `template` sends no mail. With a base template the title and body come from
   the host's texts in the contact's locale (`<template>.title`/`.body`, then
   `<type>.title`/`.body`), else from the `title` and `body` params; with none of
-  them the mail is skipped with the reason `no-text` and the event goes on.
+  them the mail (and the in-app item) is skipped with the reason `no-text` and the event goes on.
 
 `ports.mails` has this shape (`MailsQueue`):
 
