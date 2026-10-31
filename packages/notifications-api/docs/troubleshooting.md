@@ -22,11 +22,29 @@ type's `defaults` and cannot be changed. Hide the switch in the UI when
 The `after` cursor was made for another user or another `unreadOnly` value, or
 was altered. Restart from the first page.
 
-## `Cannot return null for non-nullable field Mutation.unsubscribeNotifications`
+## `Cannot return null for non-nullable field Mutation.unsubscribeNotifications.`
 
 The SDL declares `unsubscribeNotifications` and `Subscription.notificationAdded`,
 but this package does not resolve them yet: signed unsubscribe tokens arrive with
 the mail slice and the subscription with the realtime slice.
+
+## `notifications.errors.invalid-input`
+
+The code is declared and translated, but this version raises none: it is kept
+for the input validation of the rules and mail slices. Nothing to fix on your
+side today.
+
+## `notifications: duplicate type "<key>"`
+
+Thrown by `notificationsModule` at startup, as a plain `Error`: two entries of
+the `types` option share a key. Keep one entry per key.
+
+```ts
+types: [
+	{ key: 'invoice-overdue', defaults: { inApp: true, email: true } },
+	// { key: 'invoice-overdue', ... }  <- remove the second one
+],
+```
 
 ## A notification shows its stored text instead of the current one
 
