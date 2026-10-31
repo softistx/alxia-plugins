@@ -128,7 +128,7 @@ const result = await notifications.api.notify(
 `result.status` is one of:
 
 - `created`: the notification was written.
-- `duplicate`: the same `{userId, type, eventId}` was notified before; nothing is written.
+- `duplicate`: the same `{userId, type, eventId}` was notified before; nothing is written. The item is looked up before it is created, so a repeat inside a subscriber's transaction returns `duplicate` and does not abort that transaction.
 - `muted`: the user switched the in-app channel of that type off. A mandatory type is never muted. `muted` wins over `duplicate`: a muted user notified again with the same `eventId` gets `muted`.
 
 Two more rules:
@@ -224,9 +224,9 @@ give the rules two types.
 Two kinds, found by the rule's `template` name (the host's win):
 
 - **Base templates**, built with Maizzle (`@nxgt/mail-i18n`) at the package's
-  build and read at run time by `@nxgt/mail/renderer`. `generic` takes the
-  texts `<type>.title`/`.body` of the host (per locale) or the
-  params `title` and `body`; with a `link` param it is the action variant
+  build and read at run time by `@nxgt/mail/renderer`. `generic` takes its
+  title and body from the host's texts or the `title` and `body` params, in the
+  order the mail bullet above gives; with a `link` param it is the action variant
   (button with `actionLabel`, default the `notifications.action.open` text).
   Built in `en` and `fr`; the contact's locale is matched with `pickLocale`
   (`fr-CA` gets `fr`, an unknown language gets `en`). The footer shows `brand`
