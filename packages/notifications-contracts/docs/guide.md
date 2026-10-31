@@ -10,6 +10,8 @@
 | `describeRecipients`, `inMemoryRecipients` | `./testing` | prove a `Recipients`, or stand one in |
 | `notifications.graphqls` | `./schema/notifications.graphqls` | the GraphQL surface |
 
+Also exported: the types `NotificationChannels`, `RuleContext`, `NotificationCreatedEvent`, `NotificationCreatedPayload`; from `./testing`, `recipientsSeed`, `RecipientsSeed`, `RecipientsFixture`, `InMemoryRecipients`.
+
 `./testing` imports `bun:test`: use it from specs run by `bun test`.
 
 ## Notification types
