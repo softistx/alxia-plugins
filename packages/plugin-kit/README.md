@@ -17,10 +17,12 @@ export GITHUB_TOKEN=<a PAT with read:packages>   # CI: the workflow token, packa
 bun add @softistx/plugin-kit
 ```
 
-`react-router` is a peer of the main entry. Everything else is an optional peer
-used by `@softistx/plugin-kit/test-host` only (`@alxia/*`, `@nxgt/mongo`,
-`@nxgt/mail`, `@nxgt/redis`, `mongodb`, `mongodb-memory-server-core`, `graphql`,
-`@graphql-tools/schema`, `zod`).
+Every peer is optional except `typescript` (`^6.0.3 || ^7.0.0`, for the
+declarations). The main entry uses `react-router` (`^8.0.0`) and, as types,
+`msw` and `@nxgt/msw-graphql`. `@softistx/plugin-kit/test-host` uses `@alxia/*`,
+`@nxgt/mongo`, `@nxgt/mail`, `@nxgt/redis`, `mongodb`,
+`mongodb-memory-server-core`, `graphql`, `@graphql-tools/schema` and `zod`.
+Install what the subpath you import needs.
 
 ## In 30 seconds
 

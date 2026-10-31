@@ -44,16 +44,22 @@ async function isPublished(name: string, version: string): Promise<boolean> {
 	const token = process.env.GITHUB_TOKEN;
 	const res = await fetch(
 		`${REGISTRY}/${name.replace('/', '%2F')}/${version}`,
-		{ headers: token ? { authorization: `Bearer ${token}` } : {} },
-	).catch(() => null);
+		{
+			headers: token ? { authorization: `Bearer ${token}` } : {},
+		},
+	).catch((error: unknown) => {
+		throw new Error(`could not reach the registry for ${name}@${version}`, {
+			cause: error,
+		});
+	});
 	// 404 means not published. Anything else but 200 is not a safe "no": a 401
 	// would make every package look unpublished and fail at publish instead.
-	if (res && res.status !== 200 && res.status !== 404) {
+	if (res.status !== 200 && res.status !== 404) {
 		throw new Error(
 			`registry answered ${res.status} for ${name}@${version}: check $GITHUB_TOKEN (packages: read)`,
 		);
 	}
-	return res?.status === 200;
+	return res.status === 200;
 }
 
 async function main(): Promise<void> {

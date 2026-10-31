@@ -186,6 +186,25 @@ The tenant-isolation spec runs in `perOrganization` only; every other
 conformance spec runs in both modes (`describe.each(['perOrganization',
 'single'])`, see `packages/plugin-kit/src/test-host/host.spec.ts`).
 
+## Troubleshooting
+
+- **`plugin "<name>" collides with the host's <locale> translations at: <keys>`**
+  (`LocaleCollisionError`): the host already has a message tree under the
+  plugin's namespace. Rename the host's key, or the plugin's `name`.
+- **`a single-tenant test host has exactly one organisation`**: `mode: 'single'`
+  with `orgs` of any other length. Pass one slug or none.
+- **`@softistx/plugin-kit: schema/host-stub.graphqls not found`**: the package
+  was installed without its `schema` folder (a hand-made `files` list or a
+  partial copy). Reinstall it.
+- **`unknown organisation "<slug>"; this host has: ...`**: `graphql`, `emit` or
+  `drain` named an organisation the host did not create. Use a slug from
+  `host.orgs`.
+- **`pluginRoute(...)`: "is not installed above", "has no export", "does not
+  exist; was it built?"**: the package is missing, lacks the `./routes/*`
+  export, or its `dist` is not built.
+- **`Chunk not found: ...?__react-router-build-client-route`**: a symlinked
+  package whose route path is not the real path; use `pluginRoute` (see R4).
+
 ## Rules
 
 - In-house packages only: `@nxgt/*` and `@alxia/*`; no third-party Redis, S3 or

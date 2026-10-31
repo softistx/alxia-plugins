@@ -18,15 +18,17 @@ permissions:
 jobs:
   ci:
     name: CI
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
+    # The organisation's self-hosted runners, not GitHub's hosted ones. They
+    # are not ephemeral: every tool is installed by the steps below.
+    runs-on: [self-hosted, linux, x64]
+    timeout-minutes: 30
     env:
       GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
         with:
-          # `changeset status --since=origin/develop` needs the base branch.
+          # `changeset status --since` needs the base branch.
           fetch-depth: 0
       - name: Setup
         uses: ./.github/actions/setup
@@ -42,16 +44,12 @@ jobs:
       # fails on a collision (risk R8).
       - name: SDL merge check
         run: bun run check:sdl
-      # The test host downloads a mongod binary once; keep it between runs.
-      - name: Cache the in-memory MongoDB binary
-        uses: actions/cache@v4
-        with:
-          path: ~/.cache/mongodb-binaries
-          key: mongodb-binaries-${{ runner.os }}-8.2.6
+      # The mongod binary comes from the runners' own environment
+      # (MONGOMS_DOWNLOAD_DIR), one cache shared by the runners.
       # Unit and test-host specs only. No browser tests run in CI. The test
       # host starts an in-memory MongoDB replica set: no service container.
       - name: Run tests
         run: bun run test
       - name: Changeset present
         if: github.head_ref != 'changeset-release/develop'
-        run: bun run changeset:status
+        run: bunx changeset status --since=origin/${{ github.base_ref }}

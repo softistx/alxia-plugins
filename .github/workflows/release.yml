@@ -22,7 +22,8 @@ permissions:
 jobs:
   release:
     name: Release
-    runs-on: ubuntu-latest
+    # The organisation's self-hosted runners.
+    runs-on: [self-hosted, linux, x64]
     timeout-minutes: 10
     # The `npm` environment's only deployment branch is develop: a workflow
     # edited on any other branch cannot publish. It holds no secret: the
@@ -35,8 +36,6 @@ jobs:
           fetch-depth: 0
       - name: Setup
         uses: ./.github/actions/setup
-      - name: Build packages
-        run: bun run build
       # No npmrc step: `bunfig.toml` reads $GITHUB_TOKEN from the environment.
       - name: Version or publish
         uses: changesets/action@v2

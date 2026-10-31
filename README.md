@@ -5,3 +5,6 @@ Business plugins (notifications first; invoicing, inventory, messaging and proje
 Private. Packages are published to GitHub Packages as `@softistx/<plugin>-api`, `-ui` and `-contracts`.
 
 The plan: [docs/plans/alxia-plugins-v1.md](docs/plans/alxia-plugins-v1.md).
+
+- [Writing a plugin](docs/plugin-authoring.md): setup, release, the UI manifest, route modules, the test host.
+- [Roadmap](docs/roadmap.md).

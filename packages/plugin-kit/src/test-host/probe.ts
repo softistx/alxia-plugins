@@ -1,6 +1,7 @@
 import { requirePermission } from '@alxia/access';
+import type { EventEnvelope, SubscriberContext } from '@alxia/events';
 import { defineModule } from '@alxia/modules';
-import { defineCollection, id } from '@nxgt/mongo';
+import { defineCollection, id, type Mongo } from '@nxgt/mongo';
 import { z } from 'zod';
 import type { TestHostContext } from './host';
 
@@ -15,6 +16,16 @@ export const probeItems = defineCollection({
 	timestamps: true,
 	actors: { type: z.string() },
 });
+
+type Items = { probe_items: typeof probeItems };
+
+/** The module's handles from a scope. */
+function handles(ctx: TestHostContext, scope: unknown) {
+	// Safe: the module is in the registry; the scope comes from the guard.
+	return ctx.tenancy.forModule(scope as never, 'probe' as never) as unknown as {
+		mongo: Mongo<Items>;
+	};
+}
 
 export const probeModule = defineModule({
 	name: 'probe',
@@ -33,10 +44,7 @@ extend type Mutation { probeAdd(text: String!): Boolean! }`,
 		Query: {
 			async probeItems(_: unknown, __: unknown, ctx: TestHostContext) {
 				const scope = await requirePermission(ctx as never, 'probe:read');
-				const { mongo } = ctx.tenancy.forModule(
-					scope as never,
-					'probe' as never,
-				) as any;
+				const { mongo } = handles(ctx, scope);
 				return (await mongo.db.probe_items.findMany({})).map(
 					(item: { text: string }) => item.text,
 				);
@@ -45,10 +53,7 @@ extend type Mutation { probeAdd(text: String!): Boolean! }`,
 		Mutation: {
 			async probeAdd(_: unknown, args: { text: string }, ctx: TestHostContext) {
 				const scope = await requirePermission(ctx as never, 'probe:manage');
-				const { mongo } = ctx.tenancy.forModule(
-					scope as never,
-					'probe' as never,
-				) as any;
+				const { mongo } = handles(ctx, scope);
 				await mongo.db.probe_items.create({ text: args.text });
 				return true;
 			},
@@ -56,10 +61,14 @@ extend type Mutation { probeAdd(text: String!): Boolean! }`,
 	},
 	emits: ['probe.item.seen'],
 	subscribers: {
-		'host.stub.happened': async (event: any, context: any) => {
-			await context.mongo.db.probe_items.create({
-				text: `event:${event.payload.label}`,
-			});
+		'host.stub.happened': async (
+			event: EventEnvelope,
+			// Safe: the registry type is not registered here, so the narrowed context
+			// is spelled out as the one handle the subscriber uses.
+			context: Pick<SubscriberContext, 'mongo'> & { mongo: Mongo<Items> },
+		) => {
+			const { label } = event.payload as { label: string };
+			await context.mongo.db.probe_items.create({ text: `event:${label}` });
 		},
 	},
 });
