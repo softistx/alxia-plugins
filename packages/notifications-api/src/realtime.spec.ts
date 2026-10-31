@@ -147,6 +147,24 @@ describe.each(['perOrganization', 'single'] as TestMode[])(
 			expect(await host.drain(org)).toBe(1);
 		});
 
+		test('two concurrent notify calls of one key give one created and one duplicate', async () => {
+			await host.drain(org);
+			const scope = await scopeOf(org);
+			const input: NotifyInput = {
+				userId: 'admin',
+				type: 'news',
+				templateKey: 'news.item',
+				params: { headline: 'race' },
+				eventId: `evt-race-${++seq}`,
+			};
+			const results = await Promise.all(
+				Array.from({ length: 6 }, () => module.api.notify(scope, input)),
+			);
+			expect(results.filter((r) => r.status === 'created')).toHaveLength(1);
+			expect(results.filter((r) => r.status === 'duplicate')).toHaveLength(5);
+			expect(await host.drain(org)).toBe(1);
+		});
+
 		async function scopeOf(slugOrUndefined = org) {
 			const key = slugOrUndefined ?? Object.keys(host.orgs)[0] ?? '';
 			const tenant = host.orgs[key];

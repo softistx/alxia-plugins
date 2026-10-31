@@ -33,12 +33,14 @@ const OVERDUE = 'host.invoice.overdue';
 const NEWS = 'host.invoice.paid';
 const NOTE = 'host.invoice.note';
 const BARE = 'host.invoice.bare';
+const QUIET = 'host.invoice.quiet';
 
 const types = [
 	{ key: 'invoice-overdue', defaults: { inApp: true, email: true } },
 	{ key: 'invoice-paid', defaults: { inApp: true, email: true } },
 	{ key: 'invoice-note', defaults: { inApp: true, email: true } },
 	{ key: 'invoice-bare', defaults: { inApp: false, email: true } },
+	{ key: 'invoice-quiet', defaults: { inApp: true, email: false } },
 	{
 		key: 'security',
 		defaults: { inApp: true, email: true },
@@ -81,6 +83,11 @@ const rules = [
 	rule<Payload>(BARE, {
 		type: 'invoice-bare',
 		template: 'generic',
+		to: (event) => event.payload.users,
+	}),
+	// An in-app-only rule with nothing to say: neither a text nor a `title`.
+	rule<Payload>(QUIET, {
+		type: 'invoice-quiet',
 		to: (event) => event.payload.users,
 	}),
 ];
@@ -148,7 +155,7 @@ describe.each(['perOrganization', 'single'] as TestMode[])(
 				mode,
 				modules: [module],
 				replSet,
-				hostEmits: [OVERDUE, NEWS, NOTE, BARE],
+				hostEmits: [OVERDUE, NEWS, NOTE, BARE, QUIET],
 			});
 			for (const o of Object.values(host.orgs)) {
 				for (const [userId, locale, email] of [
@@ -286,6 +293,15 @@ describe.each(['perOrganization', 'single'] as TestMode[])(
 			expect(host.sentMails()).toHaveLength(0);
 			const row = (await deliveries('manager')).find(
 				(d) => d.channel === 'mail' && d.type === 'invoice-bare',
+			);
+			expect(row?.status).toBe('skipped');
+			expect(row?.reason).toBe('no-text');
+		});
+
+		test('an in-app item with no text at all is skipped with a reason, and the event does not fail', async () => {
+			await emit(QUIET, ['manager']);
+			const row = (await deliveries('manager')).find(
+				(d) => d.channel === 'in-app' && d.type === 'invoice-quiet',
 			);
 			expect(row?.status).toBe('skipped');
 			expect(row?.reason).toBe('no-text');

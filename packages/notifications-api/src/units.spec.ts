@@ -97,7 +97,7 @@ describe('the two generics', () => {
 			to: () => [],
 		});
 		const input = inAppInput(texts, r, 'u1', 'e1', { title: 'From params' });
-		expect(input.templateKey).toBeUndefined();
-		expect(input.title).toBe('From params');
+		expect(input?.templateKey).toBeUndefined();
+		expect(input?.title).toBe('From params');
 	});
 });
