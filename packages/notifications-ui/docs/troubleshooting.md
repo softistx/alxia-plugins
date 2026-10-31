@@ -51,3 +51,9 @@ Two copies of `graphql` are loaded: a bundler resolved its ESM build for the
 mocks and left `@nxgt/msw-graphql` to load the CommonJS one. Make the tool
 process `@nxgt/msw-graphql` too (Vitest: `server.deps.inline:
 ['@nxgt/msw-graphql']`), or dedupe `graphql` in the host's Vite config.
+
+## `pluginRoute` is not exported, or `notificationsUi.mocks` is undefined
+
+Both moved so the main entries stay free of `node:fs` and `msw`: import
+`pluginRoute` from `@softistx/plugin-kit/routes`, and the mocks from
+`@softistx/notifications-ui/mocks` (`{ ...notificationsUi, mocks }`).

@@ -53,6 +53,7 @@ export const middleware = [
 ```ts
 // the host's i18n and mocks setup
 import { mergeLocales, mergeMockHandlers, seedMocks } from '@softistx/plugin-kit';
+import { notificationsUi } from '@softistx/notifications-ui';
 import { mocks } from '@softistx/notifications-ui/mocks';
 
 const messages = mergeLocales('en', hostMessages, [notificationsUi]); // throws on a key collision
