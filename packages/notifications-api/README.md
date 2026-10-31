@@ -443,6 +443,6 @@ tenant-isolation spec in `perOrganization` only), with the in-memory
 
 ## Not yet
 
-- The UI is a separate package: [`@softistx/notifications-ui`](https://www.npmjs.com/package/@softistx/notifications-ui).
+- The UI is a separate package: [`@softistx/notifications-ui`](../notifications-ui/README.md).
 
 See the [roadmap](docs/roadmap.md).
