@@ -11,6 +11,17 @@ Add it to the `types` option of `notificationsModule`; keys are matched exactly.
 any locale of the recipient's chain (`fr-CA`, `fr`, `en`), and no `title` to
 fall back on. Add the texts to the `texts` option, or pass `title` and `body`.
 
+## `notifications: two rules for "<event>" name the same event and type`
+
+Two rules of `notificationsModule` share an `event` and a `type`, so one user
+would get two notifications with one event id (the second would be a
+duplicate). Merge them into one rule, or give each its own type.
+
+## `notifications: a rule on "notifications.notification.created"`
+
+A rule on the module's own event would notify about its own notifications
+without end. Rules react to the host's events.
+
 ## `notifications.errors.mandatory-type`
 
 `setNotificationPreference` targeted a mandatory type. Its channels are the
@@ -55,6 +66,9 @@ was handed to your `mails` queue (check your worker next), and `status:
 - `no-address`: `Recipients.contactsOf` returned the user without an `email`.
 - `inactive`: the contact has `active: false`.
 - `unknown-user`: `contactsOf` returned nothing for that id in this tenant.
+- `no-text`: the rule uses the base template (`generic`) and neither the host's
+  texts (`<type>.title`, in the contact's locale chain) nor the `title` param
+  gave it a subject. Add the texts, or return `title` from `params`.
 
 No row at all means the rule did not run for that user: the rule has no
 `template`, the event type does not match, or `to()` did not return the id.

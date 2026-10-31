@@ -72,7 +72,7 @@ export const deliveries = defineCollection({
 		/** `queued` (mail handed to the queue), `created`, `duplicate`, `muted` (in-app), or `skipped` with a `reason`. */
 		status: z.enum(['queued', 'created', 'duplicate', 'muted', 'skipped']),
 		reason: z
-			.enum(['opted-out', 'no-address', 'inactive', 'unknown-user'])
+			.enum(['opted-out', 'no-address', 'inactive', 'unknown-user', 'no-text'])
 			.nullable()
 			.default(null),
 		/** The mail template, for a mail. */

@@ -17,6 +17,7 @@ export {
 	notificationsChannels,
 	type RealtimeChannel,
 } from './realtime';
+export type { NotificationsResolverContext } from './resolvers';
 export { DEFAULT_ROLES, type RoleTiers } from './roles';
 export {
 	type MailJob,

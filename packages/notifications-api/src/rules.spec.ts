@@ -31,10 +31,14 @@ afterAll(async () => {
 const SECRET = 'a-secret-of-at-least-thirty-two-characters';
 const OVERDUE = 'host.invoice.overdue';
 const NEWS = 'host.invoice.paid';
+const NOTE = 'host.invoice.note';
+const BARE = 'host.invoice.bare';
 
 const types = [
 	{ key: 'invoice-overdue', defaults: { inApp: true, email: true } },
 	{ key: 'invoice-paid', defaults: { inApp: true, email: true } },
+	{ key: 'invoice-note', defaults: { inApp: true, email: true } },
+	{ key: 'invoice-bare', defaults: { inApp: false, email: true } },
 	{
 		key: 'security',
 		defaults: { inApp: true, email: true },
@@ -66,11 +70,32 @@ const rules = [
 		to: (event) => event.payload.users,
 		params: (event) => ({ number: event.payload.number }),
 	}),
+	// The base template with the host's texts only: no `title` param.
+	rule<Payload>(NOTE, {
+		type: 'invoice-note',
+		template: 'generic',
+		to: (event) => event.payload.users,
+		params: (event) => ({ number: event.payload.number }),
+	}),
+	// The base template with nothing to say: neither a text nor a `title`.
+	rule<Payload>(BARE, {
+		type: 'invoice-bare',
+		template: 'generic',
+		to: (event) => event.payload.users,
+	}),
 ];
 
 const texts = {
-	en: { 'invoice-paid.title': 'Invoice {{number}} paid' },
-	fr: { 'invoice-paid.title': 'Facture {{number}} payée' },
+	en: {
+		'invoice-paid.title': 'Invoice {{number}} paid',
+		'invoice-note.title': 'Note on invoice {{number}}',
+		'invoice-note.body': 'See invoice {{number}}.',
+	},
+	fr: {
+		'invoice-paid.title': 'Facture {{number}} payée',
+		'invoice-note.title': 'Note sur la facture {{number}}',
+		'invoice-note.body': 'Voir la facture {{number}}.',
+	},
 };
 
 describe.each(['perOrganization', 'single'] as TestMode[])(
@@ -123,7 +148,7 @@ describe.each(['perOrganization', 'single'] as TestMode[])(
 				mode,
 				modules: [module],
 				replSet,
-				hostEmits: [OVERDUE, NEWS],
+				hostEmits: [OVERDUE, NEWS, NOTE, BARE],
 			});
 			for (const o of Object.values(host.orgs)) {
 				for (const [userId, locale, email] of [
@@ -237,6 +262,33 @@ describe.each(['perOrganization', 'single'] as TestMode[])(
 			expect(fr?.html).toStartWith('<p>fr</p>');
 			await emit(NEWS, ['manager']);
 			expect(host.sentMails()[0]?.subject).toMatch(/^Invoice F-.* paid$/);
+		});
+
+		test('the base mail takes its texts from the host, per locale, without a title param', async () => {
+			const n = await emit(NOTE, ['manager', 'member']);
+			const sent = host.sentMails();
+			expect(sent).toHaveLength(2);
+			const en = sent.find((m) => m.to === 'manager@example.com');
+			const fr = sent.find((m) => m.to === 'member@example.com');
+			expect(en?.subject).toBe(`Note on invoice ${n}`);
+			expect(en?.html).toContain(`See invoice ${n}.`);
+			expect(fr?.subject).toBe(`Note sur la facture ${n}`);
+			expect(fr?.html).toContain(`Voir la facture ${n}.`);
+			// The in-app items were created too, not rolled back.
+			const row = (await deliveries('manager')).find(
+				(d) => d.channel === 'in-app' && d.type === 'invoice-note',
+			);
+			expect(row?.status).toBe('created');
+		});
+
+		test('a base mail with no text at all is skipped with a reason, and the event does not fail', async () => {
+			await emit(BARE, ['manager']);
+			expect(host.sentMails()).toHaveLength(0);
+			const row = (await deliveries('manager')).find(
+				(d) => d.channel === 'mail' && d.type === 'invoice-bare',
+			);
+			expect(row?.status).toBe('skipped');
+			expect(row?.reason).toBe('no-text');
 		});
 
 		test('a redelivered event sends one mail', async () => {
@@ -484,6 +536,30 @@ describe('rules configuration', () => {
 				},
 			}),
 		).toThrow(/32 characters/);
+	});
+	test("two rules on one event and type, or a rule on the module's own event, are refused", () => {
+		const twin = () => rule(OVERDUE, { type: 'invoice-overdue', to: () => [] });
+		expect(() =>
+			notificationsModule({ ...base, rules: [twin(), twin()] }),
+		).toThrow(/same event and type/);
+		// Another type on the same event is fine.
+		expect(() =>
+			notificationsModule({
+				...base,
+				rules: [twin(), rule(OVERDUE, { type: 'invoice-paid', to: () => [] })],
+			}),
+		).not.toThrow();
+		expect(() =>
+			notificationsModule({
+				...base,
+				rules: [
+					rule('notifications.notification.created', {
+						type: 'invoice-overdue',
+						to: () => [],
+					}),
+				],
+			}),
+		).toThrow(/notifications\.notification\.created/);
 	});
 	test('a rule without a template sends no mail and needs no mail option', () => {
 		const m = notificationsModule({

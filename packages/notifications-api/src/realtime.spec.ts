@@ -128,6 +128,25 @@ describe.each(['perOrganization', 'single'] as TestMode[])(
 			expect(await host.drain(org)).toBe(0);
 		});
 
+		test("a duplicate inside the caller's transaction does not abort it", async () => {
+			await host.drain(org);
+			const scope = await scopeOf(org);
+			const input: NotifyInput = {
+				userId: 'admin',
+				type: 'news',
+				templateKey: 'news.item',
+				params: { headline: 'twice' },
+				eventId: `evt-twice-${++seq}`,
+			};
+			// Two writes of one `{ userId, type, eventId }` in one transaction, as two rules of a subscriber make.
+			const statuses = await scope.mongo.transaction?.(async (mongo) => [
+				(await module.api.notify({ ...scope, mongo }, input)).status,
+				(await module.api.notify({ ...scope, mongo }, input)).status,
+			]);
+			expect(statuses).toEqual(['created', 'duplicate']);
+			expect(await host.drain(org)).toBe(1);
+		});
+
 		async function scopeOf(slugOrUndefined = org) {
 			const key = slugOrUndefined ?? Object.keys(host.orgs)[0] ?? '';
 			const tenant = host.orgs[key];

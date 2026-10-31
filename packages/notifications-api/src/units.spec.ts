@@ -1,7 +1,9 @@
 import { describe, expect, test } from 'bun:test';
+import { rule } from '@softistx/notifications-contracts';
 import { resolveChannels } from './preferences';
 import { interpolate, localeChain, renderTemplate } from './render';
 import { DEFAULT_ROLES, defaultGrantsFor } from './roles';
+import { inAppInput } from './rules/engine/in-app';
 import { baseTexts, mergeTexts } from './texts';
 
 describe('render', () => {
@@ -83,5 +85,19 @@ describe('defaultGrantsFor', () => {
 			'notifications:manage',
 		]);
 		expect(grants['guardian']).toEqual(['notifications:read']);
+	});
+});
+
+describe('the two generics', () => {
+	test('the base e-mail name `generic` is not a texts key for the in-app item', () => {
+		const texts = mergeTexts({ en: { 'generic.title': 'A host key' } });
+		const r = rule('host.thing.happened', {
+			type: 'thing',
+			template: 'generic',
+			to: () => [],
+		});
+		const input = inAppInput(texts, r, 'u1', 'e1', { title: 'From params' });
+		expect(input.templateKey).toBeUndefined();
+		expect(input.title).toBe('From params');
 	});
 });
