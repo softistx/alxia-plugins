@@ -1,0 +1,57 @@
+name: CI
+
+on:
+  pull_request:
+    # `feat/**` too: slices merge into their integration branch, and those
+    # merges must be green as well.
+    branches: [develop, main, 'feat/**']
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref != 'refs/heads/develop' && github.ref || github.run_id }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  # @softistx/* dependencies of a package are read from GitHub Packages.
+  packages: read
+
+jobs:
+  ci:
+    name: CI
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          # `changeset status --since=origin/develop` needs the base branch.
+          fetch-depth: 0
+      - name: Setup
+        uses: ./.github/actions/setup
+      - name: Lint code
+        run: bunx biome ci
+      # Build first: a package's `exports` point at `./dist/*`, so a sibling
+      # that imports it typechecks against nothing on a clean checkout.
+      - name: Build packages
+        run: bun run build
+      - name: Type checking
+        run: bun run typecheck
+      # Merges every plugin's schema/*.graphqls with plugin-kit's host stub and
+      # fails on a collision (risk R8).
+      - name: SDL merge check
+        run: bun run check:sdl
+      # The test host downloads a mongod binary once; keep it between runs.
+      - name: Cache the in-memory MongoDB binary
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/mongodb-binaries
+          key: mongodb-binaries-${{ runner.os }}-8.2.6
+      # Unit and test-host specs only. No browser tests run in CI. The test
+      # host starts an in-memory MongoDB replica set: no service container.
+      - name: Run tests
+        run: bun run test
+      - name: Changeset present
+        if: github.head_ref != 'changeset-release/develop'
+        run: bun run changeset:status

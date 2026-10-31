@@ -1,0 +1,133 @@
+{
+	"name": "@softistx/plugin-kit",
+	"version": "0.0.0",
+	"description": "What a host and its alxia plugins share: the UI plugin manifest, the route helper, the i18n and mock merges, the BFF host context, the host stub SDL and a test host",
+	"license": "UNLICENSED",
+	"type": "module",
+	"main": "./dist/index.js",
+	"types": "./dist/index.d.ts",
+	"files": [
+		"dist",
+		"schema",
+		"README.md",
+		"package.json"
+	],
+	"exports": {
+		".": {
+			"types": "./dist/index.d.ts",
+			"import": "./dist/index.js",
+			"default": "./dist/index.js"
+		},
+		"./test-host": {
+			"types": "./dist/test-host/index.d.ts",
+			"import": "./dist/test-host/index.js",
+			"default": "./dist/test-host/index.js"
+		},
+		"./host-stub.graphqls": "./schema/host-stub.graphqls",
+		"./package.json": "./package.json"
+	},
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/softistx/alxia-plugins.git",
+		"directory": "packages/plugin-kit"
+	},
+	"publishConfig": {
+		"registry": "https://npm.pkg.github.com",
+		"access": "restricted"
+	},
+	"scripts": {
+		"build": "bun run ../../build.ts",
+		"test": "bun test src",
+		"typecheck": "tsc --noEmit"
+	},
+	"alxia": {
+		"entrypoints": [
+			"src/index.ts",
+			"src/test-host/index.ts"
+		]
+	},
+	"dependencies": {},
+	"devDependencies": {
+		"@alxia/access": "^0.1.0",
+		"@alxia/events": "^0.1.0",
+		"@alxia/modules": "^0.1.0",
+		"@alxia/tenancy": "^0.1.0",
+		"@graphql-tools/schema": "^10.0.0",
+		"@nxgt/mail": "^1.1.0",
+		"@nxgt/mongo": "^0.25.0",
+		"@nxgt/msw-graphql": "^0.7.0",
+		"@nxgt/redis": "^0.12.0",
+		"@types/bun": "^1.4.4",
+		"graphql": "^16.0.0",
+		"mongodb": "^7.7.0",
+		"mongodb-memory-server-core": "^11.3.0",
+		"msw": "^2.12.10",
+		"react-router": "^8.0.0",
+		"zod": "^4.6.5"
+	},
+	"peerDependencies": {
+		"@alxia/access": "^0.1.0",
+		"@alxia/events": "^0.1.0",
+		"@alxia/modules": "^0.1.0",
+		"@alxia/tenancy": "^0.1.0",
+		"@graphql-tools/schema": "^10.0.0 || ^11.0.0",
+		"@nxgt/mail": "^1.0.0",
+		"@nxgt/mongo": "^0.24.0 || ^0.25.0",
+		"@nxgt/msw-graphql": "^0.7.0",
+		"@nxgt/redis": "^0.9.0 || ^0.12.0",
+		"graphql": "^16.0.0 || ^17.0.0",
+		"mongodb": "^7.7.0",
+		"mongodb-memory-server-core": "^11.3.0",
+		"msw": "^2.12.10 || ^3.0.0",
+		"react-router": "^8.0.0",
+		"typescript": "^6.0.3 || ^7.0.0",
+		"zod": "^4.6.5"
+	},
+	"peerDependenciesMeta": {
+		"@alxia/access": {
+			"optional": true
+		},
+		"@alxia/events": {
+			"optional": true
+		},
+		"@alxia/modules": {
+			"optional": true
+		},
+		"@alxia/tenancy": {
+			"optional": true
+		},
+		"@graphql-tools/schema": {
+			"optional": true
+		},
+		"@nxgt/mail": {
+			"optional": true
+		},
+		"@nxgt/mongo": {
+			"optional": true
+		},
+		"@nxgt/msw-graphql": {
+			"optional": true
+		},
+		"@nxgt/redis": {
+			"optional": true
+		},
+		"graphql": {
+			"optional": true
+		},
+		"mongodb": {
+			"optional": true
+		},
+		"mongodb-memory-server-core": {
+			"optional": true
+		},
+		"msw": {
+			"optional": true
+		},
+		"react-router": {
+			"optional": true
+		},
+		"zod": {
+			"optional": true
+		}
+	}
+}
