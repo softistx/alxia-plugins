@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { liveStream, SKIP } from './realtime';
+import { type LiveSource, liveStream, SKIP } from './realtime';
 
 /** A source fed by hand that records `return()` and ends a pending `next()` when it is called. */
 function fakeSource<T>() {
@@ -85,5 +85,53 @@ describe('liveStream', () => {
 		fake.push(3);
 		expect((await stream.next()).value).toBe(3);
 		await stream.return?.();
+	});
+
+	test('ready() is awaited before the source is read or initial() runs', async () => {
+		const fake = fakeSource<number>();
+		const order: string[] = [];
+		let confirm: () => void = () => undefined;
+		const source: LiveSource<number> = {
+			next: () => {
+				order.push('next');
+				return fake.source.next();
+			},
+			return: () => fake.source.return?.() as Promise<IteratorResult<number>>,
+			ready: () => {
+				order.push('ready');
+				return new Promise<void>((resolve) => {
+					confirm = () => {
+						order.push('confirmed');
+						resolve();
+					};
+				});
+			},
+		};
+		const stream = liveStream(
+			source,
+			async (n) => n,
+			async () => {
+				order.push('initial');
+				return 0;
+			},
+		);
+		const first = stream.next();
+		await Promise.resolve();
+		expect(order).toEqual(['ready']);
+		confirm();
+		expect((await first).value).toBe(0);
+		expect(order).toEqual(['ready', 'confirmed', 'next', 'initial']);
+		await stream.return?.();
+	});
+
+	test('a failing ready() rejects the first next()', async () => {
+		const fake = fakeSource<number>();
+		const source: LiveSource<number> = {
+			...fake.source,
+			ready: () => Promise.reject(new Error('subscribe failed')),
+		};
+		const stream = liveStream(source, async (n) => n);
+		await expect(stream.next()).rejects.toThrow('subscribe failed');
+		expect(fake.state.nexts).toBe(0);
 	});
 });

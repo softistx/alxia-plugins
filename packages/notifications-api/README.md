@@ -20,7 +20,7 @@ bun add @softistx/notifications-api @softistx/notifications-contracts \
 Peers: `@softistx/notifications-contracts` (`^0.1.0`, the host's single copy, which
 its schema codegen also reads), `@alxia/access` (`^0.2.0`), `@alxia/events` (`^0.1.0`), `@alxia/modules`,
 `@alxia/tenancy` (`^0.1.0`), `@nxgt/mail` (`^1.2.0`),
-`@nxgt/mongo` (`^0.24.0 || ^0.25.0`), `@nxgt/redis` (`^0.12.0`), `graphql` (`^16.0.0 || ^17.0.0`), `zod`
+`@nxgt/mongo` (`^0.24.0 || ^0.25.0`), `@nxgt/redis` (`^0.13.0`), `graphql` (`^16.0.0 || ^17.0.0`), `zod`
 (`^4.6.5`), `typescript` (`^6.0.3 || ^7.0.0`).
 
 ## Exports
@@ -44,7 +44,7 @@ Everything comes from the package root (`.`).
 | `MailTemplate`, `MailTemplateContext` | types | A host mail template: a typed function returning `Rendered`. |
 | `signUnsubscribeToken`, `verifyUnsubscribeToken`, `UnsubscribeClaims` | functions, type | The signed unsubscribe token (HMAC-SHA256), for hosts that sign or check one themselves. |
 | `NotifyInput`, `NotifyResult`, `NotifyScope` | types | The argument, result and scope of `api.notify`. |
-| `notificationsChannels`, `RealtimeChannel`, `Change`, `keyOf` | const, types, function | The `notifications.changed` channel definition for the host's `defineRedis`, the port the module needs of the bound channel, and the stream key of a tenant and viewer. See [Realtime](#realtime). |
+| `notificationsChannels`, `RealtimeChannel`, `LiveSource`, `Change`, `keyOf` | const, types, function | The `notifications.changed` channel definition for the host's `defineRedis`, the port the module needs of the bound channel (its stream is a `LiveSource`), and the stream key of a tenant and viewer. See [Realtime](#realtime). |
 | `NotificationsMongo` | type | A handle holding the two collections. |
 | `FeedOptions`, `FeedPage`, `NotificationView`, `PreferenceView` | types | The shapes the feed and preferences return. |
 
@@ -388,6 +388,11 @@ Every instance holds one Redis subscription for the channel; a stream is keyed
 by tenant and viewer, and each delivery is checked again against both, so a
 subscriber of another organisation or another user receives nothing. The
 message carries ids only; the text is rendered when delivered.
+
+A subscription awaits the stream's `ready()` (`@nxgt/redis` 0.13: the
+`SUBSCRIBE` is confirmed) before its first count or result, so a change
+published right after connecting is not missed. A `RealtimeChannel` whose
+stream has no `ready()` still works but keeps that race.
 
 Without `ports.realtime` the subscriptions answer
 `notifications.errors.realtime-disabled`; `ports.realtime` needs `events`.
