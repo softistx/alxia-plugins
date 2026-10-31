@@ -6,7 +6,7 @@
 |---|---|---|
 | `NotificationType`, `NotificationRule`, `rule()` | `.` | the host declares what it notifies about |
 | `Recipients`, `Contact`, `RecipientsScope` | `.` | the port the host implements |
-| `NOTIFICATION_CREATED`, `notificationCreated()` | `.` | the plugin's reserved event; a later release adds realtime delivery and emits it |
+| `NOTIFICATION_CREATED`, `notificationCreated()` | `.` | emitted by `notifications-api` for each notification it creates |
 | `describeRecipients`, `inMemoryRecipients` | `./testing` | prove a `Recipients`, or stand one in |
 | `notifications.graphqls` | `./schema/notifications.graphqls` | the GraphQL surface |
 
@@ -54,7 +54,9 @@ All plugin types start with `Notification`.
 - `setNotificationPreference(input: { type, inApp, email })` returns the entry.
 - `unsubscribeNotifications(token)` is the one-click link of a mail: the signed
   token is the credential, no session is needed.
-- `notificationAdded` pushes each new notification to its recipient.
+- `notificationAdded` pushes each new notification to its recipient, rendered in their locale.
+- `notificationUnreadCountChanged` is an `Int!`: the current unread count first (a
+  reconnect resumes from it), then the new count each time it changes.
 
 ## Troubleshooting
 

@@ -1,10 +1,12 @@
 import { ConflictError } from '@nxgt/mongo';
+import { notificationCreated } from '@softistx/notifications-contracts';
 import { NotificationsError } from '../errors';
 import { resolveChannels } from '../preferences';
 import { type Params, type Rendered, renderTemplate } from '../render';
 import { GENERIC_TEMPLATE } from '../texts';
 import { localeOf, tenantIdOf, typeOf } from './context';
 import type {
+	NotificationsMongo,
 	NotifyInput,
 	NotifyResult,
 	NotifyScope,
@@ -49,8 +51,9 @@ export async function notify(
 			templateKey,
 		});
 	}
-	try {
-		const created = await collection.create({
+	const tenantId = tenantIdOf(scope);
+	const write = async (mongo: NotificationsMongo): Promise<string> => {
+		const created = await mongo.db.notifications_items.create({
 			userId: input.userId,
 			type: type.key,
 			eventId: input.eventId,
@@ -60,7 +63,29 @@ export async function notify(
 			link: input.link ?? null,
 			readAt: null,
 		});
-		return { status: 'created', id: created._id.toHexString() };
+		const id = created._id.toHexString();
+		const events = ctx.events?.();
+		if (events) {
+			// Safe: the handle is the host's, in a transaction, as `emit` asks.
+			await events.emit(
+				{ tenant: { id: tenantId }, mongo } as never,
+				notificationCreated({
+					notificationId: id,
+					userId: input.userId,
+					type: type.key,
+					createdAt: created.createdAt.toISOString(),
+				}),
+			);
+		}
+		return id;
+	};
+	try {
+		// The item and its event commit together; `transaction` joins the caller's (a subscriber's) when there is one.
+		const id =
+			ctx.events && scope.mongo.transaction
+				? await scope.mongo.transaction(write)
+				: await write(scope.mongo);
+		return { status: 'created', id };
 	} catch (error) {
 		// The unique index on { userId, type, eventId } decides.
 		if (!(error instanceof ConflictError)) throw error;

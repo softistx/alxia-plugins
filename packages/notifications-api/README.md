@@ -42,6 +42,7 @@ Everything comes from the package root (`.`).
 | `MailTemplate`, `MailTemplateContext` | types | A host mail template: a typed function returning `Rendered`. |
 | `signUnsubscribeToken`, `verifyUnsubscribeToken`, `UnsubscribeClaims` | functions, type | The signed unsubscribe token (HMAC-SHA256), for hosts that sign or check one themselves. |
 | `NotifyInput`, `NotifyResult`, `NotifyScope` | types | The argument, result and scope of `api.notify`. |
+| `notificationsChannels`, `RealtimeChannel`, `Change`, `keyOf` | const, types, function | The `notifications.changed` channel definition for the host's `defineRedis`, the port the module needs of the bound channel, and the stream key of a tenant and viewer. See [Realtime](#realtime). |
 | `NotificationsMongo` | type | A handle holding the two collections. |
 | `FeedOptions`, `FeedPage`, `NotificationView`, `PreferenceView` | types | The shapes the feed and preferences return. |
 
@@ -338,10 +339,64 @@ Reading and marking one's own notifications needs no grant, only membership:
 every resolver is keyed on the viewer, and no operation takes a user id.
 `notifications:manage` gates nothing yet: it is declared for a later admin slice.
 
+## Realtime
+
+Two subscriptions, both for the viewer in their tenant only:
+
+```graphql
+subscription { notificationAdded { id type title body link createdAt } }
+subscription { notificationUnreadCountChanged }
+```
+
+- `notificationAdded` pushes each new notification, rendered in the viewer's locale.
+- `notificationUnreadCountChanged` yields the **current unread count first**, then the
+  new count each time it changes (a notification arrives, or some are marked
+  read). A client that reconnects restarts it and resumes from the count; the
+  missed notifications are in `notifications(unreadOnly: true)`. Pub/sub
+  replays nothing.
+
+Wire the channel and the events bus:
+
+```ts
+import { createEvents } from '@alxia/events';
+import { defineRedis, openRedis } from '@nxgt/redis';
+import { notificationsChannels, notificationsModule } from '@softistx/notifications-api';
+
+const redis = await openRedis(
+	defineRedis({ uri: process.env.REDIS_URL!, prefix: 'myapp', channels: notificationsChannels }),
+);
+
+const notifications = notificationsModule({
+	ports: {
+		recipients,
+		realtime: redis.channels.notificationsChanged,
+	},
+	events: () => events, // built from the registry that holds this module
+	types,
+});
+const events = createEvents({ store: tenancy, queues });
+```
+
+How it flows: `notify()` writes the item and emits `notifications.notification.created`
+in one transaction. The module's own subscriber publishes it on the
+`notifications.changed` channel once it committed, so the host runs the events
+relay and the `events.notifications` worker as for any module with
+subscribers (in a spec, `events.drain()`). Marking read publishes at once.
+Every instance holds one Redis subscription for the channel; a stream is keyed
+by tenant and viewer, and each delivery is checked again against both, so a
+subscriber of another organisation or another user receives nothing. The
+message carries ids only; the text is rendered when delivered.
+
+Without `ports.realtime` the subscriptions answer
+`notifications.errors.realtime-disabled`; `ports.realtime` needs `events`.
+`localChannels` from `@nxgt/redis` runs it in one process (a spec, a
+development run). `events` also makes `notify()` emit the event without
+realtime.
+
 ## Codes
 
 `notifications.errors.unknown-type`, `.mandatory-type`, `.unknown-template`,
-`.invalid-cursor`, `.invalid-input`, `.invalid-unsubscribe`, in the module's `codes` and translated in
+`.invalid-cursor`, `.invalid-input`, `.invalid-unsubscribe`, `.realtime-disabled`, in the module's `codes` and translated in
 its en/fr `texts`. A GraphQL error carries the code as its message and in
 `extensions.code`.
 
@@ -353,8 +408,6 @@ tenant-isolation spec in `perOrganization` only), with the in-memory
 
 ## Not yet
 
-- The module declares no `emits`: `notifications.notification.created` (see `-contracts`) is emitted by the realtime slice, which needs an `Events` instance wired in.
-- `Subscription.notificationAdded` is declared but not resolved until the realtime slice ships.
 - The UI is a separate package.
 
 See the [roadmap](docs/roadmap.md).

@@ -1,9 +1,11 @@
+import type { EventInput } from '@alxia/events';
 import type { ReadDocumentOf, TypedCollection } from '@nxgt/mongo';
 import type {
 	NotificationType,
 	Recipients,
 } from '@softistx/notifications-contracts';
 import type { items, preferences } from '../collections';
+import type { RealtimeChannel } from '../realtime';
 import type { Params } from '../render';
 import type { Texts } from '../texts';
 
@@ -11,6 +13,8 @@ export type Item = ReadDocumentOf<typeof items>;
 
 /** The two collections the module owns, on any handle that holds them (its own, or a dependent module's). */
 export interface NotificationsMongo {
+	/** Present on a real handle; `notify` writes the item and its event in one transaction (it joins the caller's). */
+	transaction?<T>(fn: (tx: NotificationsMongo) => Promise<T>): Promise<T>;
 	readonly db: {
 		readonly notifications_items: TypedCollection<typeof items>;
 		readonly notifications_preferences: TypedCollection<typeof preferences>;
@@ -84,8 +88,16 @@ export interface PreferenceView {
 	readonly mandatory: boolean;
 }
 
+/** What `notify` needs of the host's `Events`: its `emit`. */
+export interface EventsEmitter {
+	emit(source: never, event: EventInput): Promise<unknown>;
+}
+
 export interface ServiceOptions {
 	readonly recipients: Recipients;
+	/** The host's events, read when needed (it is built after the modules). */
+	readonly events?: (() => EventsEmitter) | undefined;
+	readonly realtime?: RealtimeChannel | undefined;
 	readonly types: readonly NotificationType[];
 	readonly texts: Texts;
 	readonly now: () => Date;
@@ -94,6 +106,8 @@ export interface ServiceOptions {
 /** What every service function takes first: data only, no closures. */
 export interface ServiceContext {
 	readonly recipients: Recipients;
+	readonly events?: (() => EventsEmitter) | undefined;
+	readonly realtime?: RealtimeChannel | undefined;
 	readonly types: ReadonlyMap<string, NotificationType>;
 	readonly texts: Texts;
 	readonly now: () => Date;

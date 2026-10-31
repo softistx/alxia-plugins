@@ -1,6 +1,6 @@
 import type { EventInput } from '@alxia/events';
 
-/** The event reserved for each notification created; a later release adds realtime delivery and emits it; nothing does yet. */
+/** The event the notifications module emits for each notification it creates, in the transaction of the write. */
 export const NOTIFICATION_CREATED = 'notifications.notification.created';
 
 /** JSON only, as `@alxia/events` requires: dates are ISO 8601 strings. */

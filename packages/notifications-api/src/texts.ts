@@ -17,6 +17,8 @@ export const baseTexts: Texts = {
 		'notifications.errors.invalid-input': 'The request is not valid.',
 		'notifications.errors.invalid-unsubscribe':
 			'This unsubscribe link is not valid.',
+		'notifications.errors.realtime-disabled':
+			'Live notifications are not available.',
 		'notifications.action.open': 'Open',
 		[`${GENERIC_TEMPLATE}.title`]: '{{title}}',
 		[`${GENERIC_TEMPLATE}.body`]: '{{body}}',
@@ -33,6 +35,8 @@ export const baseTexts: Texts = {
 		'notifications.errors.invalid-input': "La requête n'est pas valide.",
 		'notifications.errors.invalid-unsubscribe':
 			"Ce lien de désinscription n'est pas valide.",
+		'notifications.errors.realtime-disabled':
+			'Les notifications en direct ne sont pas disponibles.',
 		'notifications.action.open': 'Ouvrir',
 		[`${GENERIC_TEMPLATE}.title`]: '{{title}}',
 		[`${GENERIC_TEMPLATE}.body`]: '{{body}}',

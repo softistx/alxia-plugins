@@ -92,8 +92,8 @@ await events.emit(source, notificationCreated({
 }));
 ```
 
-The event is reserved: `notifications-api` does not emit it yet. A later release
-adds realtime delivery and emits it. `notifications.notification.created` has the
+`notifications-api` emits it for each notification it creates, in the transaction
+of the write (when the host gives it its `events`). `notifications.notification.created` has the
 notification as its aggregate and a JSON payload (dates as ISO strings), as `@alxia/events` asks.
 
 ## The SDL

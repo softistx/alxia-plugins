@@ -48,7 +48,12 @@ describe('notifications SDL', () => {
 				'unsubscribeNotifications',
 			]),
 		);
-		expect(fields('Subscription')).toContain('notificationAdded');
+		expect(fields('Subscription')).toEqual(
+			expect.arrayContaining([
+				'notificationAdded',
+				'notificationUnreadCountChanged',
+			]),
+		);
 	});
 
 	test('defines Notification, NotificationConnection and NotificationPreference', () => {

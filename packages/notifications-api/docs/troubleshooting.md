@@ -22,10 +22,26 @@ type's `defaults` and cannot be changed. Hide the switch in the UI when
 The `after` cursor was made for another user or another `unreadOnly` value, or
 was altered. Restart from the first page.
 
-## `Cannot return null for non-nullable field Subscription.notificationAdded.`
+## `notifications.errors.realtime-disabled`
 
-The SDL declares `Subscription.notificationAdded`, but this package does not
-resolve it yet: it arrives with the realtime slice.
+A subscription was opened but the module has no `ports.realtime`. Pass the
+bound `notificationsChanged` channel (see [Realtime](../README.md#realtime)).
+
+## `notifications: ports.realtime needs the events option`
+
+The live subscriptions are fed by `notifications.notification.created`, so the
+module needs the host's bus: `events: () => events`.
+
+## A subscriber is connected but receives nothing
+
+The change reaches the subscription through the events relay: the item is
+written with `notifications.notification.created` in the same transaction, and
+the module's own subscriber publishes it once it committed. Check that the
+host runs the relay and the worker of the `events.notifications` queue (in a
+spec, `await events.drain()`). Redis pub/sub is fire and forget: a client that
+was disconnected misses what was published meanwhile, so after a reconnect it
+reads `notificationUnreadCount` or restarts `notificationUnreadCountChanged`,
+whose first result is the current count.
 
 ## Why did my user get no mail?
 

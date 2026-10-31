@@ -10,6 +10,12 @@ export {
 	notificationsModule,
 } from './module';
 export { resolveChannels } from './preferences';
+export {
+	type Change,
+	keyOf,
+	notificationsChannels,
+	type RealtimeChannel,
+} from './realtime';
 export { DEFAULT_ROLES, type RoleTiers } from './roles';
 export {
 	type MailJob,

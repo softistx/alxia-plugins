@@ -6,6 +6,7 @@ import { connectMongo } from '@nxgt/mongo';
 import { createClock } from './clock';
 import {
 	callGraphql,
+	callSubscribe,
 	drainEvents,
 	emitEvent,
 	type HostParts,
@@ -130,6 +131,7 @@ export async function createTestHost(
 		// Safe: the result's data is the caller's to type.
 		graphql: (operation, caller) =>
 			callGraphql(parts, operation, caller) as never,
+		subscribe: (operation, caller) => callSubscribe(parts, operation, caller),
 		emit: (org, event) => emitEvent(parts, org, event),
 		drain: (org) => drainEvents(parts, org),
 		sentMails: () => parts.mailer.sent,

@@ -79,6 +79,8 @@ import { createTestHost } from '@softistx/plugin-kit/test-host';
 
 const host = await createTestHost({ mode: 'perOrganization', modules: [myPluginModule] });
 await host.graphql('{ myItems }', { org: 'north', user: 'manager' });
+const live = await host.subscribe('subscription { myChanged }', { org: 'north', user: 'manager' });
+// `live` is a stream of results (a refused operation comes back as one result with `errors`); end it with `live.return()`.
 await host.emit('north', { type: 'host.stub.happened', aggregate: { type: 'thing', id: '1' }, payload: {} });
 await host.drain('north');
 host.sentMails();
