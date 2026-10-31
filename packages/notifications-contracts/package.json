@@ -1,0 +1,70 @@
+{
+	"name": "@softistx/notifications-contracts",
+	"version": "0.0.0",
+	"description": "What the notifications plugin and its host agree on: notification types and rules, the Recipients port with its conformance suite, the plugin's own event and the GraphQL SDL",
+	"license": "UNLICENSED",
+	"type": "module",
+	"main": "./dist/index.js",
+	"types": "./dist/index.d.ts",
+	"files": [
+		"dist",
+		"schema",
+		"docs",
+		"README.md",
+		"package.json"
+	],
+	"exports": {
+		".": {
+			"types": "./dist/index.d.ts",
+			"import": "./dist/index.js",
+			"default": "./dist/index.js"
+		},
+		"./testing": {
+			"types": "./dist/testing/index.d.ts",
+			"import": "./dist/testing/index.js",
+			"default": "./dist/testing/index.js"
+		},
+		"./schema/*.graphqls": "./schema/*.graphqls",
+		"./package.json": "./package.json"
+	},
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/softistx/alxia-plugins.git",
+		"directory": "packages/notifications-contracts"
+	},
+	"publishConfig": {
+		"registry": "https://npm.pkg.github.com",
+		"access": "restricted"
+	},
+	"scripts": {
+		"build": "bun run ../../build.ts",
+		"test": "bun test src",
+		"typecheck": "tsc --noEmit"
+	},
+	"alxia": {
+		"entrypoints": [
+			"src/index.ts",
+			"src/testing/index.ts"
+		]
+	},
+	"dependencies": {},
+	"devDependencies": {
+		"@alxia/events": "^0.1.0",
+		"@softistx/plugin-kit": "workspace:*",
+		"@types/bun": "^1.4.4",
+		"graphql": "^16.0.0"
+	},
+	"peerDependencies": {
+		"@alxia/events": "^0.1.0",
+		"graphql": "^16.0.0 || ^17.0.0",
+		"typescript": "^6.0.3 || ^7.0.0"
+	},
+	"peerDependenciesMeta": {
+		"@alxia/events": {
+			"optional": true
+		},
+		"graphql": {
+			"optional": true
+		}
+	}
+}

@@ -5,6 +5,8 @@ What the alxia plugins give a host application, by stage. Plan:
 
 ## Now
 
+- **`@softistx/notifications-contracts`** (#2): the types, the `Recipients` port with
+  its conformance suite, the plugin's event and the GraphQL SDL.
 - **schoolz moves to one database per school** (schoolz-api#279).
 - **Plugin workspace and `@softistx/plugin-kit`** (#1): the UI manifest, the
   route helper, i18n and mock merges, a test host, publishing to GitHub

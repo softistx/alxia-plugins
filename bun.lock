@@ -49,6 +49,25 @@
         "react-router": "^8.0.0",
       },
     },
+    "packages/notifications-contracts": {
+      "name": "@softistx/notifications-contracts",
+      "version": "0.0.0",
+      "devDependencies": {
+        "@alxia/events": "^0.1.0",
+        "@softistx/plugin-kit": "workspace:*",
+        "@types/bun": "^1.4.4",
+        "graphql": "^16.0.0",
+      },
+      "peerDependencies": {
+        "@alxia/events": "^0.1.0",
+        "graphql": "^16.0.0 || ^17.0.0",
+        "typescript": "^6.0.3 || ^7.0.0",
+      },
+      "optionalPeers": [
+        "@alxia/events",
+        "graphql",
+      ],
+    },
     "packages/plugin-kit": {
       "name": "@softistx/plugin-kit",
       "version": "0.0.0",
@@ -310,6 +329,8 @@
     "@rolldown/binding-win32-x64-msvc": ["@rolldown/binding-win32-x64-msvc@1.2.16", "", { "os": "win32", "cpu": "x64" }, "sha512-1lv1KvX0Z871zfk7vw+dnXMMnHNyDwMzWG8Kv3HxDXMOhzCX4SHc7HK319fInP0i+0p9D8brkfzL7pJOaGl+tw=="],
 
     "@rolldown/pluginutils": ["@rolldown/pluginutils@1.0.1", "", {}, "sha512-2j9bGt5Jh8hj+vPtgzPtl72j0yRxHAyumoo6TNfAjsLB04UtpSvPbPcDcBMxz7n+9CYB0c1GxQFxYRg2jimqGw=="],
+
+    "@softistx/notifications-contracts": ["@softistx/notifications-contracts@workspace:packages/notifications-contracts"],
 
     "@softistx/plugin-kit": ["@softistx/plugin-kit@workspace:packages/plugin-kit"],
 
