@@ -58,9 +58,4 @@ All plugin types start with `Notification`.
 
 ## Troubleshooting
 
-**`Cannot find module 'bun:test'`**: `./testing` runs under `bun test`; do not
-import it from application code.
-
-**The host schema fails with `Unknown type "DateTime"`, `"Node"`**: the SDL
-assumes the host provides them. For plugin codegen, add plugin-kit's
-`host-stub.graphqls` to the schema list.
+See [troubleshooting.md](troubleshooting.md): conformance failures, SDL merge conflicts, `bun:test` and missing host types.

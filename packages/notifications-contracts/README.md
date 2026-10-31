@@ -102,4 +102,4 @@ globs:
 import schema from '@softistx/notifications-contracts/schema/notifications.graphqls' with { type: 'text' };
 ```
 
-More in [docs/guide.md](docs/guide.md).
+More in [docs/guide.md](docs/guide.md); errors and traps in [docs/troubleshooting.md](docs/troubleshooting.md).
