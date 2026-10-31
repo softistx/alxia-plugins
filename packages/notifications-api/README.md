@@ -12,7 +12,8 @@ the registry setup).
 
 ```sh
 bun add @softistx/notifications-api @softistx/notifications-contracts \
-  @alxia/access @alxia/modules @alxia/tenancy @nxgt/mongo graphql zod typescript
+  @alxia/access @alxia/events @alxia/modules @alxia/tenancy @nxgt/mail @nxgt/mongo \
+  graphql zod typescript
 ```
 
 Peers: `@alxia/access` (`^0.2.0`), `@alxia/events` (`^0.1.0`), `@alxia/modules`,
@@ -174,6 +175,18 @@ channels from the type's defaults and the user's preferences
   from `@nxgt/mail`; left out for a mandatory type). A rule without a
   `template` sends no mail.
 
+`ports.mails` has this shape (`MailsQueue`):
+
+```ts
+interface MailsQueue {
+	add(job: MailJob, options?: { id?: string }): Promise<unknown>;
+}
+```
+
+The host provides the queue: a bound `@nxgt/redis` queue of the `mailJob` schema
+fits. `@nxgt/redis` is the host's own dependency, not a peer of this package,
+which only calls `add`.
+
 A rule that cannot work (unknown type or template, a `template` without
 `mail` and `ports.mails`, a secret under 32 characters) throws when the module
 is built, not at the first event.
@@ -207,6 +220,20 @@ builds its templates with Maizzle can call its own `createMailRenderer` inside
 the function.
 
 ### One-click unsubscribe
+
+`mail.unsubscribe.url(token)` must return an `https:` URL (RFC 8058;
+`listUnsubscribe` refuses anything else). The endpoint behind it must accept
+the mail client's `POST` with `List-Unsubscribe=One-Click` and unsubscribe on
+that request alone, and should also answer a `GET` with a page for people who
+click the link in the body. Both can call the mutation or `api.unsubscribe`.
+
+`mail.unsubscribe.mailto` is optional: an address that unsubscribes whoever
+writes to it, for clients that only send mail, added to `List-Unsubscribe`
+beside the URL. Omitted, the header carries the URL alone. The host must
+process mail sent to that address itself.
+
+Use a different `secret` per environment (production, staging, local): a token
+signed in one is valid in any environment that shares the secret and the tenant ids.
 
 The token is `base64url(claims).base64url(HMAC-SHA256(secret))` with
 `{ tenant, userId, type }`; it has no expiry (an old mail's link must keep

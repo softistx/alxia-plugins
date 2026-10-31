@@ -27,6 +27,22 @@ was altered. Restart from the first page.
 The SDL declares `Subscription.notificationAdded`, but this package does not
 resolve it yet: it arrives with the realtime slice.
 
+## Why did my user get no mail?
+
+Every mail decision is a row in `notifications_deliveries` (channel `mail`, per
+user, type and event id). Look there first: `status: 'queued'` means the mail
+was handed to your `mails` queue (check your worker next), and `status:
+'skipped'` has a `reason`:
+
+- `opted-out`: the user switched the e-mail channel of that type off (or the
+  type's default is off). Mandatory types ignore the user's choice.
+- `no-address`: `Recipients.contactsOf` returned the user without an `email`.
+- `inactive`: the contact has `active: false`.
+- `unknown-user`: `contactsOf` returned nothing for that id in this tenant.
+
+No row at all means the rule did not run for that user: the rule has no
+`template`, the event type does not match, or `to()` did not return the id.
+
 ## `notifications.errors.invalid-unsubscribe`
 
 The token of `unsubscribeNotifications` / `api.unsubscribe` is not one this

@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { defineModule } from '@alxia/modules';
 import type {
+	NotificationRule,
 	NotificationType,
 	Recipients,
 } from '@softistx/notifications-contracts';
@@ -15,12 +16,7 @@ import {
 	PERMISSIONS,
 	type RoleTiers,
 } from './roles';
-import {
-	type AnyRule,
-	checkRules,
-	type MailConfig,
-	subscribersOf,
-} from './rules/engine';
+import { checkRules, type MailConfig, subscribersOf } from './rules/engine';
 import type { MailsQueue, MailTemplate } from './rules/mail';
 import {
 	checkSecret,
@@ -54,7 +50,7 @@ export interface NotificationsOptions {
 	 * Checked when the module is built: an unknown type or mail template, or a
 	 * rule with a `template` but no `mail` option and `ports.mails`, throws.
 	 */
-	readonly rules?: readonly AnyRule[];
+	readonly rules?: readonly NotificationRule[];
 	/** Mail: needed by rules with a `template`, and by the unsubscribe links. */
 	readonly mail?: MailOptions;
 	/**

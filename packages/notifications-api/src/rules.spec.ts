@@ -79,12 +79,17 @@ describe.each(['perOrganization', 'single'] as TestMode[])(
 		let host: TestHost;
 		const org = mode === 'single' ? undefined : 'north';
 		const recipients = inMemoryRecipients();
+		let failQueue = 0;
 		const queued: Array<{ job: MailJob; id: string | undefined }> = [];
 		const module = notificationsModule({
 			ports: {
 				recipients,
 				mails: {
 					async add(job, options) {
+						if (failQueue > 0) {
+							failQueue--;
+							throw new Error('queue down');
+						}
 						queued.push({ job, id: options?.id });
 						await sendMailJob(host.mailer, job);
 					},
@@ -260,6 +265,33 @@ describe.each(['perOrganization', 'single'] as TestMode[])(
 				(d) => d.eventId === event.id,
 			);
 			expect(rows.filter((r) => r.channel === 'mail')).toHaveLength(1);
+		});
+
+		test('a failed queue add rolls the delivery back and the retry sends one mail', async () => {
+			host.mailer.clear();
+			const n = number();
+			failQueue = 1;
+			await host.emit(org, {
+				type: OVERDUE,
+				aggregate: { type: 'invoice', id: n },
+				payload: { users: ['admin'], number: n },
+			});
+			const mailRows = async () =>
+				(await deliveries('admin')).filter(
+					(d) => d.channel === 'mail' && d.status === 'queued',
+				).length;
+			const before = await mailRows();
+			await expect(host.drain(org)).rejects.toThrow('queue down');
+			expect(host.sentMails()).toHaveLength(0);
+			expect(await mailRows()).toBe(before);
+			expect(await host.drain(org)).toBeGreaterThan(0);
+			expect(host.sentMails()).toHaveLength(1);
+			expect(await mailRows()).toBe(before + 1);
+			const items = (await handle()).mongo.db.notifications_items;
+			const mine = await items.findMany({
+				filter: { userId: 'admin', type: 'invoice-overdue' },
+			});
+			expect(mine.filter((i) => i.text.title.includes(n))).toHaveLength(1);
 		});
 
 		test('an opted-out type sends no mail but keeps the in-app item', async () => {

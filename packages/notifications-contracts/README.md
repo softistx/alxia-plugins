@@ -2,7 +2,7 @@
 
 What the notifications plugin and its host agree on, with no runtime
 dependency: the types a host declares (`NotificationType`, `NotificationRule`),
-the `Recipients` port the host implements, the event the plugin emits, the
+the `Recipients` port the host implements, the event reserved for created notifications, the
 GraphQL SDL, and a conformance suite for the port.
 
 Private, published to GitHub Packages. Install with the scope in `bunfig.toml`:
@@ -40,6 +40,9 @@ export const rules = [
 	}),
 ];
 ```
+
+The rule's `template` names a mail template: see the
+[Templates section of the api README](../notifications-api/README.md#templates).
 
 ## Implement `Recipients`
 
@@ -89,7 +92,8 @@ await events.emit(source, notificationCreated({
 }));
 ```
 
-`notifications.notification.created` has the notification as its aggregate and a
+The event is reserved: `notifications-api` does not emit it yet, and the realtime
+slice (N4) will. `notifications.notification.created` has the notification as its aggregate and a
 JSON payload (dates as ISO strings), as `@alxia/events` asks.
 
 ## The SDL

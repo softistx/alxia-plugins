@@ -10,6 +10,7 @@ export interface Context
 		ModuleSource<unknown, unknown> & { tenant: { id: string }; member: unknown }
 	> {
 	readonly tenancy: {
+		// Loose on purpose: the host's store is generic over its tenant and core types.
 		readonly core: unknown;
 		databaseOf(tenant: string): Promise<unknown>;
 		forModule(
@@ -108,9 +109,20 @@ export function createResolvers(service: Service, mail: UnsubscribeApi) {
 							'notifications.errors.invalid-unsubscribe',
 						);
 					}
+					// An unknown or deleted tenant is the same refusal as a bad token.
+					const database = await ctx.tenancy
+						.databaseOf(claims.tenant)
+						.catch(() => null);
+					if (database === null) {
+						throw new NotificationsError(
+							'notifications.errors.invalid-unsubscribe',
+						);
+					}
 					const { mongo } = ctx.tenancy.forModule(
 						{
-							mongo: (await ctx.tenancy.databaseOf(claims.tenant)) as never,
+							// Cast: Context types the tenancy loosely (any host's store), `forModule` wants its own Mongo types.
+							mongo: database as never,
+							// Cast: same reason.
 							core: ctx.tenancy.core as never,
 						},
 						'notifications',
