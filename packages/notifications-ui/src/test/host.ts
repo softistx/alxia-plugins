@@ -1,12 +1,12 @@
 import { type PluginHost, pluginHostContext } from '@softistx/plugin-kit';
 import { setupServer } from 'msw/node';
 import { RouterContextProvider } from 'react-router';
-import { handlers, resetStore } from '../mocks';
+import { createHandlers, resetStore } from '../mocks';
 
 const ENDPOINT = 'https://api.test/graphql';
 
 /** An msw server answering the plugin's operations from its seeded mocks. */
-export const api = setupServer(...handlers);
+export const api = setupServer(...createHandlers());
 
 /** The host's `execute()`: a real GraphQL POST, answered by the mocks. */
 export function fakeHost(overrides: Partial<PluginHost> = {}): PluginHost {
@@ -34,5 +34,5 @@ export function contextOf(
 }
 
 export function seed(now = Date.parse('2026-10-31T12:00:00Z')): void {
-	resetStore(now);
+	resetStore(undefined, now);
 }

@@ -18,4 +18,3 @@ export {
 	type PluginMenuItem,
 	type UiPlugin,
 } from './plugin';
-export { type PluginRouteOptions, pluginRoute } from './route';

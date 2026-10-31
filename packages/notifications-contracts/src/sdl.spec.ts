@@ -73,8 +73,6 @@ describe('notifications SDL', () => {
 		const added = Object.keys(merged.getTypeMap()).filter(
 			(name) => !stubTypes.has(name) && !name.startsWith('__'),
 		);
-		expect(
-			added.filter((n) => !/^(Notification|SetNotification)/.test(n)),
-		).toEqual([]);
+		expect(added.filter((n) => !/^Notification/.test(n))).toEqual([]);
 	});
 });

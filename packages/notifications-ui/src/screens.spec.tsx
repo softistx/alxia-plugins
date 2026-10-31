@@ -5,7 +5,7 @@ import { createRoutesStub } from 'react-router';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { Subscribe } from './bell';
 import { NotificationsBell } from './bell';
-import { VALID_UNSUBSCRIBE_TOKEN } from './mocks';
+import { storeOf, VALID_UNSUBSCRIBE_TOKEN } from './mocks';
 import * as bellRoute from './routes/bell';
 import * as feedRoute from './routes/feed';
 import * as preferencesRoute from './routes/preferences';
@@ -105,9 +105,8 @@ describe('preferences screen', () => {
 		expect(email).not.toBeChecked();
 		await user.click(email);
 		await waitFor(() => expect(email).toBeChecked());
-		const { store } = await import('./mocks');
 		expect(
-			store.preferences.find((p) => p.type === 'comment-added')?.email,
+			storeOf().preferences.find((p) => p.type === 'comment-added')?.email,
 		).toBe(true);
 	});
 

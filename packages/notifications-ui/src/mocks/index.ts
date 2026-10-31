@@ -1,12 +1,25 @@
-import type { MockState } from '@nxgt/msw-graphql';
+import { type MockState, mockState } from '@nxgt/msw-graphql';
 import { resetStore } from './data';
-import { handlers } from './handlers';
+import { createHandlers } from './handlers';
 
-export { resetStore, seedNotifications, seedPreferences, store } from './data';
-export { handlers, VALID_UNSUBSCRIBE_TOKEN } from './handlers';
+export {
+	resetStore,
+	seedNotifications,
+	seedPreferences,
+	storeOf,
+} from './data';
+export {
+	createHandlers,
+	type MockHandlersOptions,
+	VALID_UNSUBSCRIBE_TOKEN,
+} from './handlers';
 
-/** The plugin's `mocks`: handlers plus a seed that resets the store. */
+/**
+ * The plugin's `mocks`, for a `UiPlugin`: handlers on any `/graphql` endpoint
+ * over the default `mockState`, and a seed that resets the data in the `db` the
+ * host seeds. Add them with `{ ...notificationsUi, mocks }`.
+ */
 export const mocks = {
-	handlers,
-	seed: (_db: MockState) => resetStore(),
+	handlers: createHandlers(),
+	seed: (db: MockState = mockState) => resetStore(db),
 };

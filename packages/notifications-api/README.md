@@ -17,7 +17,8 @@ bun add @softistx/notifications-api @softistx/notifications-contracts \
   graphql zod typescript
 ```
 
-Peers: `@alxia/access` (`^0.2.0`), `@alxia/events` (`^0.1.0`), `@alxia/modules`,
+Peers: `@softistx/notifications-contracts` (`^0.1.0`, the host's single copy, which
+its schema codegen also reads), `@alxia/access` (`^0.2.0`), `@alxia/events` (`^0.1.0`), `@alxia/modules`,
 `@alxia/tenancy` (`^0.1.0`), `@nxgt/mail` (`^1.2.0`),
 `@nxgt/mongo` (`^0.24.0 || ^0.25.0`), `@nxgt/redis` (`^0.12.0`), `graphql` (`^16.0.0 || ^17.0.0`), `zod`
 (`^4.6.5`), `typescript` (`^6.0.3 || ^7.0.0`).

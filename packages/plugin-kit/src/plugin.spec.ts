@@ -9,7 +9,7 @@ import {
 	seedMocks,
 } from './merge';
 import { defineUiPlugin, menuFor } from './plugin';
-import { pluginRoute } from './route';
+import { pluginRoute } from './routes';
 
 const plugin = defineUiPlugin({
 	name: 'notes',

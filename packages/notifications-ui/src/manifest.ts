@@ -1,11 +1,11 @@
 import { defineUiPlugin } from '@softistx/plugin-kit';
 import { en, fr } from './locales';
-import { mocks } from './mocks';
 
 /**
  * The notifications plugin as a host composes it:
  * `plugins = [notificationsUi]` in the shell, `mergeLocales` for its texts
- * (namespace `notifications`) and `mergeMockHandlers` / `seedMocks` for its mocks.
+ * (namespace `notifications`). It carries no mocks, so this entry stays free of
+ * `msw`: `{ ...notificationsUi, mocks }` adds them from `./mocks`.
  */
 export const notificationsUi = defineUiPlugin({
 	name: 'notifications',
@@ -28,5 +28,4 @@ export const notificationsUi = defineUiPlugin({
 		},
 	],
 	locales: { en, fr },
-	mocks,
 });

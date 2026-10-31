@@ -28,6 +28,11 @@
 			"import": "./dist/routes-config.js",
 			"default": "./dist/routes-config.js"
 		},
+		"./mocks": {
+			"types": "./dist/mocks/index.d.ts",
+			"import": "./dist/mocks/index.js",
+			"default": "./dist/mocks/index.js"
+		},
 		"./routes/*": {
 			"types": "./dist/routes/*.d.ts",
 			"import": "./dist/routes/*.js"
@@ -53,25 +58,27 @@
 			"src/index.ts",
 			"src/bell.ts",
 			"src/routes-config.ts",
+			"src/mocks/index.ts",
 			"src/routes/feed.tsx",
 			"src/routes/preferences.tsx",
 			"src/routes/bell.ts",
 			"src/routes/unsubscribe.tsx"
 		]
 	},
-	"dependencies": {
-		"@softistx/plugin-kit": "workspace:^"
-	},
+	"dependencies": {},
 	"devDependencies": {
 		"@nxgt/material": "^3.88.0",
 		"@nxgt/msw-graphql": "^0.7.0",
 		"@react-router/dev": "^8.5.1",
+		"@softistx/notifications-contracts": "workspace:*",
+		"@softistx/plugin-kit": "workspace:*",
 		"@testing-library/jest-dom": "^7.0.1",
 		"@testing-library/react": "^16.3.3",
 		"@testing-library/user-event": "^14.6.8",
 		"@types/bun": "^1.4.4",
 		"@types/react": "^19.3.0",
 		"@types/react-dom": "^19.3.0",
+		"graphql": "^16.0.0",
 		"graphql-sse": "^2.6.3",
 		"jsdom": "^30.1.3",
 		"msw": "^2.12.10",
@@ -84,6 +91,9 @@
 		"@nxgt/material": "^3.88.0",
 		"@nxgt/msw-graphql": "^0.7.0",
 		"@react-router/dev": "^8.0.0",
+		"@softistx/notifications-contracts": "^0.1.0",
+		"@softistx/plugin-kit": "^0.1.0",
+		"graphql": "^16.0.0 || ^17.0.0",
 		"graphql-sse": "^2.5.0",
 		"msw": "^2.12.10 || ^3.0.0",
 		"react": "^19.0.0",
@@ -96,6 +106,12 @@
 			"optional": true
 		},
 		"@react-router/dev": {
+			"optional": true
+		},
+		"@softistx/notifications-contracts": {
+			"optional": true
+		},
+		"graphql": {
 			"optional": true
 		},
 		"msw": {

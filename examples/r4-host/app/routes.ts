@@ -1,5 +1,5 @@
 import { index, type RouteConfig, route } from '@react-router/dev/routes';
-import { pluginRoute } from '@softistx/plugin-kit';
+import { pluginRoute } from '@softistx/plugin-kit/routes';
 
 export default [
 	index('routes/home.tsx'),

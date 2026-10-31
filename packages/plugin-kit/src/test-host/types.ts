@@ -1,12 +1,12 @@
 import type { Access } from '@alxia/access';
 import type { EventInput, Events } from '@alxia/events';
 import type { Module } from '@alxia/modules';
-import type { TenantScope, TenantStore } from '@alxia/tenancy';
 import type { MemoryMailer } from '@nxgt/mail';
 import type { ExecutionResult } from 'graphql';
 import type { MongoMemoryReplSet } from 'mongodb-memory-server-core';
 import type { TestClock } from './clock';
 import type { Org } from './organizations';
+import type { AnyScope, AnyStore } from './tenancy';
 
 export type TestMode = 'perOrganization' | 'single';
 
@@ -55,8 +55,8 @@ export interface TestHostContext {
 	readonly viewer: { readonly id: string } | null;
 	readonly access: Access<TestRole, TestRole | undefined>;
 	/** The request's tenant scope, resolved once, on first use. */
-	readonly scope: () => Promise<TenantScope<any, any, Org, any>>;
-	readonly tenancy: TenantStore<any, any, Org, any>;
+	readonly scope: () => Promise<AnyScope>;
+	readonly tenancy: AnyStore;
 	readonly events: Events;
 	readonly mailer: MemoryMailer;
 	readonly clock: TestClock;
@@ -74,7 +74,7 @@ export interface TestHost {
 	readonly mode: TestMode;
 	/** The organisations, with their ids; one in `single`. */
 	readonly orgs: Readonly<Record<string, Org>>;
-	readonly tenancy: TenantStore<any, any, Org, any>;
+	readonly tenancy: AnyStore;
 	readonly events: Events;
 	readonly access: Access<TestRole, TestRole | undefined>;
 	readonly clock: TestClock;

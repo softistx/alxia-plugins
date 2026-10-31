@@ -9,7 +9,9 @@ also throws `... has no export "./routes/x"` (an outdated package) and
 
 ## `TypeError: context.get is not a function` (or a missing host) in a loader
 
-The host did not set `pluginHostContext`. Set it on every request (see the
+The host did not set `pluginHostContext`, or the host and the plugin resolve two
+copies of `@softistx/plugin-kit` (the key is matched by identity: keep it a peer
+and install one copy). Set it on every request (see the
 [guide](guide.md#what-the-host-provides)). In a `createRoutesStub` test, pass a
 `RouterContextProvider`, not a function.
 
@@ -42,3 +44,10 @@ The token is rejected by the API (expired, altered, or signed with another
 secret): the page shows an error notice and nothing is unsubscribed. Use the
 link of a more recent email, or change the choices in the notification
 settings.
+
+## `Cannot use GraphQLSchema ... from another module or realm` with the mocks
+
+Two copies of `graphql` are loaded: a bundler resolved its ESM build for the
+mocks and left `@nxgt/msw-graphql` to load the CommonJS one. Make the tool
+process `@nxgt/msw-graphql` too (Vitest: `server.deps.inline:
+['@nxgt/msw-graphql']`), or dedupe `graphql` in the host's Vite config.

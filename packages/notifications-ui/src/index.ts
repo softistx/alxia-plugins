@@ -5,7 +5,6 @@ export {
 	UnreadCountChangedDocument,
 } from './graphql/documents';
 export { notificationsUi } from './manifest';
-export { mocks, resetStore, VALID_UNSUBSCRIBE_TOKEN } from './mocks';
 export type {
 	FeedData,
 	NotificationNode,

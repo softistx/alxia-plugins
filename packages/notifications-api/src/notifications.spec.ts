@@ -366,7 +366,7 @@ describe.each(['perOrganization', 'single'] as TestMode[])('%s', (mode) => {
 
 	describe('preferences', () => {
 		const PREFS = `{ notificationPreferences { type label inApp email mandatory } }`;
-		const SET = `mutation($input: SetNotificationPreferenceInput!) {
+		const SET = `mutation($input: NotificationPreferenceInput!) {
 			setNotificationPreference(input: $input) { type label inApp email mandatory }
 		}`;
 

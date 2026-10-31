@@ -1,5 +1,5 @@
 import type { MockState } from '@nxgt/msw-graphql';
-import type { GraphQLHandler } from 'msw';
+import type { RequestHandler } from 'msw';
 
 /** A locale code, `en` or `fr` for the first plugins. */
 export type Locale = string;
@@ -22,16 +22,21 @@ export interface PluginMenuItem {
 
 /**
  * What a plugin's UI package exports for a host to compose: menu entries,
- * translations under the plugin's namespace, and the mocks that make it run
- * without an API. Composition is explicit, in the host's code.
+ * translations under the plugin's namespace, and optionally the mocks that
+ * make it run without an API. Composition is explicit, in the host's code.
  */
 export interface UiPlugin {
 	/** Also the i18n namespace the locales are merged under. */
 	readonly name: string;
 	readonly menu: ReadonlyArray<PluginMenuItem>;
 	readonly locales: Readonly<Record<Locale, Readonly<Record<string, unknown>>>>;
-	readonly mocks: {
-		readonly handlers: ReadonlyArray<GraphQLHandler>;
+	/**
+	 * Absent from a UI package's main entry, which stays free of `msw`: the
+	 * package ships its mocks on a `./mocks` subpath and the host adds them
+	 * (`{ ...notificationsUi, mocks }`) where it mocks the API.
+	 */
+	readonly mocks?: {
+		readonly handlers: ReadonlyArray<RequestHandler>;
 		/** Fills the mock state the host's handlers share. */
 		readonly seed?: (db: MockState) => void;
 	};

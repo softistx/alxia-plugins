@@ -8,7 +8,7 @@ import {
 import { describe, expect, it } from 'vitest';
 import { notificationSubscriptions, notificationsUi } from './index';
 import { en, fr } from './locales';
-import { store } from './mocks';
+import { mocks, storeOf } from './mocks';
 
 const keys = (tree: Record<string, unknown>, prefix = ''): string[] =>
 	Object.entries(tree).flatMap(([key, value]) =>
@@ -46,10 +46,17 @@ describe('notificationsUi', () => {
 	});
 
 	it('merges and seeds its mocks', () => {
-		expect(mergeMockHandlers([notificationsUi]).length).toBeGreaterThan(0);
-		store.notifications = [];
-		seedMocks([notificationsUi], createMockState());
-		expect(store.notifications).toHaveLength(45);
+		const plugin = { ...notificationsUi, mocks };
+		expect(mergeMockHandlers([plugin]).length).toBeGreaterThan(0);
+		const db = createMockState();
+		seedMocks([plugin], db);
+		expect(storeOf(db).notifications).toHaveLength(45);
+		expect(db).toHaveProperty('notifications');
+	});
+
+	it('keeps msw off the main entry: the manifest has no mocks', () => {
+		expect(notificationsUi).not.toHaveProperty('mocks');
+		expect(mergeMockHandlers([notificationsUi])).toEqual([]);
 	});
 
 	it('names the two subscriptions the host must allow', () => {

@@ -29,7 +29,7 @@ Install what the subpath you import needs.
 ```ts
 // app/routes.ts: a plugin's route module, shipped as compiled ESM
 import { route } from '@react-router/dev/routes';
-import { pluginRoute } from '@softistx/plugin-kit';
+import { pluginRoute } from '@softistx/plugin-kit/routes';
 
 route('feed', pluginRoute('@softistx/notifications-ui/routes/feed'));
 ```
@@ -53,19 +53,22 @@ export const middleware = [
 ```ts
 // the host's i18n and mocks setup
 import { mergeLocales, mergeMockHandlers, seedMocks } from '@softistx/plugin-kit';
+import { mocks } from '@softistx/notifications-ui/mocks';
 
 const messages = mergeLocales('en', hostMessages, [notificationsUi]); // throws on a key collision
-const handlers = [...hostHandlers, ...mergeMockHandlers([notificationsUi])];
-seedMocks([notificationsUi], mockState);
+
+const withMocks = { ...notificationsUi, mocks }; // the mocks are not on the main entry
+const handlers = [...hostHandlers, ...mergeMockHandlers([withMocks])];
+seedMocks([withMocks], mockState);
 ```
 
 ## API
 
 | Export | What it does |
 | --- | --- |
-| `UiPlugin`, `defineUiPlugin(plugin)` | the manifest: `name`, `menu`, `locales`, `mocks` |
+| `UiPlugin`, `defineUiPlugin(plugin)` | the manifest: `name`, `menu`, `locales`, and `mocks` when the plugin has them (optional: a UI package keeps them off its main entry, on a `./mocks` subpath) |
 | `menuFor(plugins, placement, permissions)` | the menu items a viewer may see |
-| `pluginRoute(pkgFile, { appDirectory? })` | the route module's path relative to the app directory, resolved through the package's `exports` |
+| `@softistx/plugin-kit/routes`: `pluginRoute(pkgFile, { appDirectory? })` | the route module's path relative to the app directory, resolved through the package's `exports`. A subpath because it reads `node:fs`: the main entry stays safe to import in the browser |
 | `pluginHostContext`, `PluginHost`, `PluginSession` | the React Router context key carrying `execute()`, the session and the viewer's permissions |
 | `mergeLocales(locale, host, plugins)`, `LocaleCollisionError` | spreads each plugin's locale under its namespace; throws on a collision |
 | `mergeMockHandlers(plugins)`, `seedMocks(plugins, db)` | concatenates the msw handlers; runs the seeds |
