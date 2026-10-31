@@ -1,4 +1,4 @@
-import type { EventInput } from '@alxia/events';
+import type { EventInput, EventsMongo } from '@alxia/events';
 import { lazyScope } from '@alxia/tenancy';
 import type { GraphQLSchema } from 'graphql';
 import { type ExecutionResult, graphql as run } from 'graphql';
@@ -76,7 +76,9 @@ export async function emitEvent(
 	const mongo = await parts.tenancy.databaseOf(tenant);
 	await mongo.transaction(async (tx) => {
 		await parts.events.emit(
-			{ tenant, mongo: tx },
+			// Temporary, until @nxgt/mongo#316: the harness store is typed loosely, so `tx`
+			// is `Mongo<any>`, which @nxgt/mongo 0.25.1 no longer assigns to `EventsMongo`.
+			{ tenant, mongo: tx as unknown as EventsMongo },
 			{ occurredAt: parts.clock.now(), ...event },
 		);
 	});
