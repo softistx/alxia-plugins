@@ -1,5 +1,5 @@
 import { defineMigration } from '@nxgt/mongo/migrations';
-import { items, preferences } from './collections';
+import { deliveries, items, preferences } from './collections';
 
 /**
  * Migration ids are `notifications.NNNN-slug`: `@nxgt/mongo` refuses a `/` in
@@ -14,6 +14,15 @@ export const migrations = [
 			for (const def of [items, preferences]) {
 				await db.collection(def.name).createIndexes([...def.indexes]);
 			}
+		},
+	}),
+	defineMigration({
+		id: 'notifications.0002-deliveries-indexes',
+		transaction: false,
+		async up({ db }) {
+			await db
+				.collection(deliveries.name)
+				.createIndexes([...deliveries.indexes]);
 		},
 	}),
 ];

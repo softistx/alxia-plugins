@@ -53,3 +53,42 @@ export const preferences = defineCollection({
 		},
 	],
 });
+
+/**
+ * The delivery log: what the rules engine did for one user, one notification
+ * type, one event and one channel. The unique index is the lock that makes a
+ * redelivered event send one mail.
+ */
+export const deliveries = defineCollection({
+	name: 'notifications_deliveries',
+	schema: z.object({
+		_id: id(),
+		userId: z.string().min(1),
+		/** The `NotificationType.key`. */
+		type: z.string().min(1),
+		/** The id of the event that triggered the delivery. */
+		eventId: z.string().min(1),
+		channel: z.enum(['in-app', 'mail']),
+		/** `queued` (mail handed to the queue), `created`, `duplicate`, `muted` (in-app), or `skipped` with a `reason`. */
+		status: z.enum(['queued', 'created', 'duplicate', 'muted', 'skipped']),
+		reason: z
+			.enum(['opted-out', 'no-address', 'inactive', 'unknown-user'])
+			.nullable()
+			.default(null),
+		/** The mail template, for a mail. */
+		template: z.string().nullable().default(null),
+		/** The locale the mail was rendered in. */
+		locale: z.string().nullable().default(null),
+		/** The id of the job on the `mails` queue. */
+		jobId: z.string().nullable().default(null),
+	}),
+	timestamps: { updatedAt: false },
+	indexes: [
+		{
+			key: { userId: 1, type: 1, eventId: 1, channel: 1 },
+			unique: true,
+			name: 'notifications_deliveries_once',
+		},
+		{ key: { eventId: 1 }, name: 'notifications_deliveries_event' },
+	],
+});

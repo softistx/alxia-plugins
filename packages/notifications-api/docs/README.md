@@ -4,4 +4,5 @@
 - [Troubleshooting](troubleshooting.md): the errors you can hit, by message.
 
 The package's README is the entry point: install, exports, registering the
-module, `notify`, the feed, preferences and permissions.
+module, `notify`, rules and mail (templates, unsubscribe, delivery log), the feed,
+preferences and permissions.
