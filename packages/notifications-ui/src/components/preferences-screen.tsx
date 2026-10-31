@@ -6,10 +6,8 @@ import {
 	Switch,
 	Typography,
 } from '@nxgt/material/components';
-import { useEffect, useState } from 'react';
-import { useFetcher } from 'react-router';
-import type { Channel, NotificationPreference } from '../model/types';
-import type { SetResult } from '../server/preferences';
+import type { NotificationPreference } from '../model/types';
+import { useOptimisticPreference } from './use-preference';
 import { useT } from './use-t';
 
 /** One notification type: its two channel switches, saved one change at a time. */
@@ -19,47 +17,7 @@ function PreferenceCard({
 	preference: NotificationPreference;
 }) {
 	const t = useT();
-	const fetcher = useFetcher<SetResult>({
-		key: `notification-preference:${preference.type}`,
-	});
-	const [choice, setChoice] = useState({
-		inApp: preference.inApp,
-		email: preference.email,
-	});
-	const [failure, setFailure] = useState(false);
-
-	useEffect(() => {
-		setChoice({ inApp: preference.inApp, email: preference.email });
-	}, [preference.inApp, preference.email]);
-
-	useEffect(() => {
-		const result = fetcher.data;
-		if (!result) return;
-		setFailure(!result.ok);
-		// The server's answer wins: a failed change goes back to what is saved.
-		if (result.ok) {
-			setChoice({
-				inApp: result.preference.inApp,
-				email: result.preference.email,
-			});
-		} else {
-			setChoice({ inApp: preference.inApp, email: preference.email });
-		}
-	}, [fetcher.data, preference.inApp, preference.email]);
-
-	const change = (channel: Channel, value: boolean) => {
-		const next = { ...choice, [channel]: value };
-		setChoice(next);
-		setFailure(false);
-		void fetcher.submit(
-			{
-				type: preference.type,
-				inApp: String(next.inApp),
-				email: String(next.email),
-			},
-			{ method: 'post' },
-		);
-	};
+	const { choice, failure, change } = useOptimisticPreference(preference);
 
 	return (
 		<Card>

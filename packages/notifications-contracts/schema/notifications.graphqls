@@ -44,7 +44,7 @@ type NotificationPreference {
 	mandatory: Boolean!
 }
 
-input SetNotificationPreferenceInput {
+input NotificationPreferenceInput {
 	type: String!
 	inApp: Boolean!
 	email: Boolean!
@@ -69,7 +69,7 @@ extend type Mutation {
 	"Marks every unread notification of the viewer read; returns how many changed."
 	markAllNotificationsRead: Int!
 	setNotificationPreference(
-		input: SetNotificationPreferenceInput!
+		input: NotificationPreferenceInput!
 	): NotificationPreference!
 	"One-click unsubscribe from the link in a mail. The signed token is the credential, no session is needed."
 	unsubscribeNotifications(token: String!): Boolean!

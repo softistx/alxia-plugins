@@ -15,28 +15,33 @@ the registry setup).
 bun add @softistx/notifications-ui @softistx/plugin-kit \
   @nxgt/material graphql-sse react react-dom react-router typescript
 bun add -d @react-router/dev   # for notificationsRoutes in routes.ts
-bun add -d msw @nxgt/msw-graphql   # only to use the mocks
+bun add -d msw @nxgt/msw-graphql graphql @softistx/notifications-contracts   # only to use the mocks
 ```
 
-Peers: `@nxgt/material` (`^3.88.0`), `graphql-sse` (`^2.5.0`), `react` and
+Peers: `@softistx/plugin-kit` (`^0.1.0`, one copy shared with the host, because
+`pluginHostContext` is matched by identity), `@nxgt/material` (`^3.88.0`), `graphql-sse` (`^2.5.0`), `react` and
 `react-dom` (`^19.0.0`), `react-router` (`^8.0.0`), `typescript`
 (`^6.0.3 || ^7.0.0`). Optional: `@react-router/dev` (`^8.0.0`, only
-`routes-config`), `msw` (`^2.12.10 || ^3.0.0`) and `@nxgt/msw-graphql`
-(`^0.7.0`, only the mocks).
+`routes-config`), `msw` (`^2.12.10 || ^3.0.0`), `@nxgt/msw-graphql`
+(`^0.7.0`), `graphql` (`^16.0.0 || ^17.0.0`) and
+`@softistx/notifications-contracts` (`^0.1.0`), all four only for `./mocks`.
 
 ## Exports
 
 | Subpath | Export | What it is |
 | --- | --- | --- |
-| `.` | `notificationsUi` | The `UiPlugin` manifest: menu (`feed` in the side menu, `preferences` in settings, both for `notifications:read`), en/fr locales, mocks. |
+| `.` | `notificationsUi` | The `UiPlugin` manifest: menu (`feed` in the side menu, `preferences` in settings, both for `notifications:read`) and en/fr locales. No mocks: see `./mocks`. |
 | `.` | `notificationSubscriptions` | `{ NotificationUnreadCountChanged, NotificationAdded }` documents, to spread into the host's subscription proxy `allow`. |
 | `.` | `NotificationAddedDocument`, `UnreadCountChangedDocument` | The two subscription documents on their own, for a host that builds its `allow` list by hand. |
 | `.` | `NAMESPACE` | `'notifications'`: the i18n namespace of the plugin's texts (`UiPlugin.name`). |
-| `.` | `mocks`, `resetStore`, `VALID_UNSUBSCRIBE_TOKEN` | The msw handlers, seed, and the token the mocks accept. |
+| `./mocks` | `mocks` | `{ handlers, seed }` for the manifest: `{ ...notificationsUi, mocks }`. Needs the optional peers above. |
+| `./mocks` | `createHandlers({ endpoint?, state? })`, `MockHandlersOptions` | The msw handlers on a chosen endpoint and mock state. |
+| `./mocks` | `resetStore(db?)`, `storeOf(db?)`, `seedNotifications`, `seedPreferences` | The seed, and the plugin's data in the shared `db` (`db.notifications`). |
+| `./mocks` | `VALID_UNSUBSCRIBE_TOKEN` | The token the mocks accept. |
 | `.` | `FeedData`, `NotificationNode`, `NotificationPage`, `NotificationPreference` | Types. |
-| `./bell` | `NotificationsBell` | The bell for the shell (props below). |
+| `./bell` | `NotificationsBell`, `NotificationsBellProps` | The bell for the shell and its props type (props below). |
 | `./bell` | `createSseSubscribe`, `Subscribe`, `Subscription`, `Sink` | The SSE transport the bell uses, and its type. |
-| `./routes-config` | `notificationsRoutes({ base })` | `route()` entries for `<base>/feed`, `<base>/preferences`, `<base>/bell`. |
+| `./routes-config` | `notificationsRoutes({ base })`, `NotificationsRoutesOptions` | `route()` entries for `<base>/feed`, `<base>/preferences`, `<base>/bell`. |
 | `./routes-config` | `notificationsPublicRoutes({ base })` | The `<base>/unsubscribe` entry, for a layout without a session. |
 | `./routes/*` | `feed`, `preferences`, `unsubscribe`, `bell` | The compiled route modules (loader, action, component), resolved by `pluginRoute`. |
 

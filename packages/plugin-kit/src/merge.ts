@@ -1,5 +1,5 @@
 import type { MockState } from '@nxgt/msw-graphql';
-import type { GraphQLHandler } from 'msw';
+import type { RequestHandler } from 'msw';
 import type { Locale, UiPlugin } from './plugin';
 
 /** A key a plugin tried to put where the host already has one. */
@@ -62,11 +62,11 @@ export function mergeLocales(
 	return merged;
 }
 
-/** The handlers of every plugin, in plugin order, for `setupWorker(...)`. */
+/** The handlers of every plugin that has mocks, in plugin order, for `setupWorker(...)`. */
 export function mergeMockHandlers(
 	plugins: ReadonlyArray<UiPlugin>,
-): GraphQLHandler[] {
-	return plugins.flatMap((plugin) => [...plugin.mocks.handlers]);
+): RequestHandler[] {
+	return plugins.flatMap((plugin) => [...(plugin.mocks?.handlers ?? [])]);
 }
 
 /** Runs every plugin's `seed` against the shared mock state, in plugin order. */
@@ -74,5 +74,5 @@ export function seedMocks(
 	plugins: ReadonlyArray<UiPlugin>,
 	db: MockState,
 ): void {
-	for (const plugin of plugins) plugin.mocks.seed?.(db);
+	for (const plugin of plugins) plugin.mocks?.seed?.(db);
 }

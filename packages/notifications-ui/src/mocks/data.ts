@@ -1,4 +1,4 @@
-import { scoped } from '@nxgt/msw-graphql';
+import { currentScope, type MockState, mockState } from '@nxgt/msw-graphql';
 import type { NotificationNode, NotificationPreference } from '../model/types';
 
 export interface Store {
@@ -6,11 +6,24 @@ export interface Store {
 	preferences: NotificationPreference[];
 }
 
-/** The mock API's data, one copy per mock scope (a Playwright worker). */
-export const store = scoped<Store>(() => ({
-	notifications: [],
-	preferences: [],
-}));
+/**
+ * The plugin's slice of the shared mock state: `db.notifications`, one
+ * `Store` per mock scope (a Playwright worker), next to the host's own data.
+ */
+type WithNotifications = MockState & {
+	notifications?: Record<string, Store>;
+};
+
+/** The mock API's data inside the shared `db`, for the current mock scope. */
+export function storeOf(db: MockState = mockState): Store {
+	const slice = db as WithNotifications;
+	const scopes = slice.notifications ?? {};
+	slice.notifications = scopes;
+	const scope = currentScope() ?? '';
+	const store = scopes[scope] ?? { notifications: [], preferences: [] };
+	scopes[scope] = store;
+	return store;
+}
 
 const KINDS = [
 	{
@@ -78,7 +91,8 @@ export const seedPreferences = (): NotificationPreference[] => [
 ];
 
 /** Back to the seed data: the plugin's `mocks.seed`, and between specs. */
-export function resetStore(now = Date.now()): void {
+export function resetStore(db: MockState = mockState, now = Date.now()): void {
+	const store = storeOf(db);
 	store.notifications = seedNotifications(45, now);
 	store.preferences = seedPreferences();
 }

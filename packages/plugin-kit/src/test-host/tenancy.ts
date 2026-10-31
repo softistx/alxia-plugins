@@ -1,6 +1,11 @@
 import type { Module } from '@alxia/modules';
 import { collectionsOf, coreCollectionsOf } from '@alxia/modules';
-import { perOrganization, single, type TenantStore } from '@alxia/tenancy';
+import {
+	perOrganization,
+	single,
+	type TenantScope,
+	type TenantStore,
+} from '@alxia/tenancy';
 import { defineMongo, openMongo } from '@nxgt/mongo';
 import type { MongoClient } from 'mongodb';
 import { type Org, organizationRegistry } from './organizations';
@@ -17,8 +22,12 @@ export interface TenancyInput {
 	readonly roleIn: (slug: string, userId: string) => TestRole | null;
 }
 
-/** Store typed loosely: the kernel's generics follow the registry, which is data here. */
-export type AnyStore = TenantStore<any, any, Org, any>;
+// The kernel's collection generics (`C`, `K`) follow the modules' registry,
+// which is data in a generic harness, so `unknown` does not fit them (the
+// events and mongo types read their members). The `any` stays in these two
+// aliases and nowhere else; the membership type is `unknown`.
+export type AnyStore = TenantStore<any, any, Org, unknown>;
+export type AnyScope = TenantScope<any, any, Org, unknown>;
 
 /**
  * Opens the tenant store of the mode, syncs it and provisions the

@@ -1,5 +1,8 @@
 import { type RouteConfigEntry, route } from '@react-router/dev/routes';
-import { type PluginRouteOptions, pluginRoute } from '@softistx/plugin-kit';
+import {
+	type PluginRouteOptions,
+	pluginRoute,
+} from '@softistx/plugin-kit/routes';
 
 const PACKAGE = '@softistx/notifications-ui';
 

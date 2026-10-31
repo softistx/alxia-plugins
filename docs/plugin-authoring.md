@@ -43,18 +43,21 @@ export const notificationsUi = defineUiPlugin({
 	name: 'notifications', // also the i18n namespace
 	menu: [{ id: 'feed', labelKey: 'menu.feed', icon: 'bell', to: 'feed', permission: 'notifications:read', placement: 'side' }],
 	locales: { en, fr },
-	mocks: { handlers, seed },
 });
 ```
 
+The manifest carries no `mocks`: they live on the package's `./mocks` subpath
+so its main entry never imports `msw` (see "i18n and mocks").
 The host decides where it is mounted (`notificationsRoutes({ base })` returns
-`route()` entries built with `pluginRoute`), shows `menuFor(plugins, 'side',
+`route()` entries built with `pluginRoute` from `@softistx/plugin-kit/routes`), shows `menuFor(plugins, 'side',
 permissions)` and merges locales and mocks (below). A plugin never imports host
 code.
 
 ### Route modules from `node_modules`
 
-`pluginRoute('@softistx/notifications-ui/routes/feed')` resolves the specifier
+`pluginRoute('@softistx/notifications-ui/routes/feed')`, imported from
+`@softistx/plugin-kit/routes` (a subpath because it reads `node:fs`, so the main
+entry stays safe in the browser), resolves the specifier
 through the package's `exports` (so it needs `"./routes/*": { "import":
 "./dist/routes/*.js" }`) and returns the file's path relative to the app
 directory, for example `../node_modules/@softistx/notifications-ui/dist/routes/feed.js`.
@@ -121,10 +124,21 @@ const messages = mergeLocales(lng, hostMessages, [notificationsUi]);
 
 `mergeLocales` throws a `LocaleCollisionError` naming the keys when the host
 already has the namespace. Call it in a test of the host's i18n setup and a
-collision fails the suite. Mocks: `mergeMockHandlers(plugins)` concatenates the
-handlers, `seedMocks(plugins, db)` runs each `seed` against the shared mock
-state. Plugin handlers use `@nxgt/msw-graphql` against the plugin's own
-operations.
+collision fails the suite.
+
+Mocks: `UiPlugin.mocks` is optional, and a `-ui` package exports its mocks from
+a `./mocks` subpath (`import { mocks } from '@softistx/notifications-ui/mocks'`),
+never from `.`: `msw`, `@nxgt/msw-graphql` and `graphql` are optional peers
+only that subpath uses. The host adds them where it mocks the API
+(`const withMocks = { ...notificationsUi, mocks }`), then
+`mergeMockHandlers([withMocks])` concatenates the handlers and
+`seedMocks([withMocks], db)` runs each `seed` against the shared mock state.
+
+Plugin handlers are built on `@nxgt/msw-graphql`: `createExecutor` over a schema
+made of `host-stub.graphqls` plus the plugin's SDL, with resolvers over the
+plugin's data, so a mocked answer is validated like the real API's. The data
+lives in the shared `db` under the plugin's name (`db.notifications`), one slice
+per mock scope, never in a module-level variable.
 
 ## GraphQL SDL
 
@@ -209,6 +223,16 @@ conformance spec runs in both modes (`describe.each(['perOrganization',
 
 - In-house packages only: `@nxgt/*` and `@alxia/*`; no third-party Redis, S3 or
   mail client.
+- **A `-ui` package declares `@softistx/plugin-kit` as a peer** (`^0.1.0`, with a
+  `workspace:*` dev dependency), never a dependency: `pluginHostContext` is a
+  `createContext` key, matched by identity, so the host and the plugin must
+  resolve one copy.
+- **A `-api` package declares its `-contracts` package as a peer** (`^0.1.0`, with
+  a `workspace:*` dev dependency): the host owns the single copy its schema
+  codegen reads. A `-ui` package uses its `-contracts` as a dev dependency (and
+  an optional peer for its mocks).
+- **A `-ui` main entry imports no `msw` and no `node:*`**: mocks go on `./mocks`,
+  `pluginRoute` on plugin-kit's `./routes`.
 - A reusable component goes to `@nxgt/material`, a reusable helper to its
   `@alxia/*` or `@nxgt/*` package, filed as an issue there.
 - Plugin code touches only `ModuleMongo` handles from the scope and never names

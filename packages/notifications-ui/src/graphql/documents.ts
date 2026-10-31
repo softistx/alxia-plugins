@@ -32,7 +32,7 @@ mutation MarkAllNotificationsRead {
 }`;
 
 export const SetPreferenceDocument = /* GraphQL */ `
-mutation SetNotificationPreference($input: SetNotificationPreferenceInput!) {
+mutation SetNotificationPreference($input: NotificationPreferenceInput!) {
 	setNotificationPreference(input: $input) { type label inApp email mandatory }
 }`;
 

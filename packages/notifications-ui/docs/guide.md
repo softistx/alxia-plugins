@@ -47,8 +47,23 @@ page's other loaders.
 
 ## Mocks
 
-`notificationsUi.mocks` has msw handlers for every operation on any GraphQL
-endpoint, and a seed of 45 notifications (30 unread) and three types (one
-mandatory). Subscriptions are not mocked: with mocks on, the bell shows the
-loaded count and stays still. Reset the data between specs with `resetStore()`.
-`VALID_UNSUBSCRIBE_TOKEN` is the token the mock accepts.
+The mocks are on the `./mocks` subpath, so the main entry never imports `msw`.
+Install `msw`, `@nxgt/msw-graphql`, `graphql` and
+`@softistx/notifications-contracts`, then add them to the manifest:
+
+```ts
+import { notificationsUi } from '@softistx/notifications-ui';
+import { mocks } from '@softistx/notifications-ui/mocks';
+
+const plugin = { ...notificationsUi, mocks }; // for mergeMockHandlers / seedMocks
+```
+
+`mocks.handlers` answer every operation on any `/graphql` endpoint (or the
+`endpoint` of `createHandlers({ endpoint, state })`) through
+`@nxgt/msw-graphql`: each operation is validated against the plugin's SDL and
+run by resolvers over a seed of 45 notifications (30 unread) and three types
+(one mandatory). The data lives in the shared mock state under
+`notifications`; read it with `storeOf(db)`. Subscriptions are not mocked: with
+mocks on, the bell shows the loaded count and stays still. Reset the data
+between specs with `resetStore()`. `VALID_UNSUBSCRIBE_TOKEN` is the token the
+mock accepts.
