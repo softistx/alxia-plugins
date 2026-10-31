@@ -55,7 +55,7 @@ export interface ModuleDefinition<Name extends string = string> {
   collections?: Record<string, AnyCollectionDefinition>; coreCollections?: ...;
   typeDefs?: readonly string[]; resolvers?: Record<string, unknown>;
   services?: (scope: RequestScope) => unknown;
-  permissions?: readonly Permission[]; defaultGrants?: Record<RoleName, readonly Permission[]>;
+  permissions?: readonly Permission[]; defaultGrants?: Record<RoleName, readonly Permission[]>; // a plugin factory resolves its tiers (§8 Q7) to host role names first
   codes?: readonly string[]; texts?: Record<Locale, Record<string, string>>; // translations
   migrations?: readonly Migration[]; coreMigrations?: readonly Migration[];
   jobs?: Record<string, ModuleJob>;
@@ -114,7 +114,7 @@ Each port ships a conformance suite (`@softistx/notifications-contracts/testing`
 
 ### 2.6 Permissions (`@alxia/access`)
 
-- Permission strings are `<area>:read|manage`. Plugins declare their own (`notifications:read`, `notifications:manage`) plus `defaultGrants` against the host's built-in role names. The host maps any role-name mismatch in the factory options.
+- Permission strings are `<area>:read|manage`. Plugins declare their own (`notifications:read`, `notifications:manage`) plus grants on three generic tiers (`admin`, `manager`, `member`). The plugin factory's `roles` option maps each tier to host role names and produces `defaultGrants` keyed by those names, so the kernel only ever merges host role names (§8 Q7).
 - Guards: `requirePermission(scope, p)`, `requireSelf(scope, userId)`, from `scope-guards.ts`. The catalogue is built from the registry; boot fails on unknown or duplicate permissions.
 
 ### 2.7 Migrations, collections, codes, translations: ownership
@@ -156,7 +156,7 @@ route("organizations/:slug", "routes/organization/layout.tsx", [
 // host shell: plugins = [notificationsUi]; menu items filtered by viewer permissions
 ```
 
-- Route modules ship as compiled ESM. Their loaders and actions are BFF code that uses `alxiaOf(context)` and runs operations through the host's `execute()`. The host passes this in through a context contract published by plugin-kit, so the plugin never imports host code.
+- Route modules ship as compiled ESM. Their loaders and actions are BFF code that uses `alxiaOf(context)` and runs operations through the host's `execute()`. The host passes this in through `pluginHostContext`, a React Router context key published by plugin-kit (§8 Q5), so the plugin never imports host code.
 - The realtime feed uses `@alxia/react-router/subscription` (SSE) to relay the API's `notificationAdded` subscription.
 - Reusable visual parts (e.g. a bell button with a badge) go to `@nxgt/material`, not into the plugin.
 
@@ -232,7 +232,7 @@ Conventions: Conventional Commits. One integration branch `feat/<slug>` off `dev
 
 ### Phase P/N: alxia-plugins (effort `feat/notifications-v1`)
 
-**P0 repo bootstrap.** Bun workspace, biome, tsconfig, changesets, ci.yml (typecheck, lint, test, SDL check), release.yml (§4), `@softistx/plugin-kit` (UiPlugin, pluginRoute, merges, test host, host stub SDL), docs/plugin-authoring.md, roadmap.
+**P0 repo bootstrap.** Bun workspace, biome, tsconfig, changesets, ci.yml (typecheck, lint, test, SDL check), release.yml (§4), `@softistx/plugin-kit` (UiPlugin, pluginRoute, `pluginHostContext`, merges, test host, host stub SDL), docs/plugin-authoring.md, roadmap.
 - Acceptance: a dummy `0.0.1` of plugin-kit is published to GitHub Packages and installed from a consumer branch with the bunfig scope.
 - Depends on: K1, K2 (test host).
 
@@ -240,11 +240,11 @@ Conventions: Conventional Commits. One integration branch `feat/<slug>` off `dev
 - Acceptance: SDL merges with the host stub; conformance suite passes against an in-memory impl; published.
 - Depends on: P0.
 
-**N2 notifications-api core.** Module factory; collections `notifications_items` (userId, type, templateKey, params, link, readAt, eventId, unique `{userId, type, eventId}`), `notifications_preferences`; services `notify()` (direct send, exposed in `api`), list/unread/mark read; preferences per user and type with mandatory types; permissions and grants; codes; texts en/fr; migrations; resolvers.
-- Acceptance: test-host specs for feed paging, unread count, read marking, own-feed-only guard, preference overrides, tenant isolation, idempotent `notify` with the same eventId.
+**N2 notifications-api core.** Module factory; collections `notifications_items` (userId, type, templateKey, params, text (rendered fallback), link, readAt, eventId, unique `{userId, type, eventId}`), `notifications_preferences`; services `notify()` (direct send, exposed in `api`), list/unread/mark read; preferences per user and type with mandatory types; permissions and tier grants with the `roles` option (Q7); items rendered at read time in the viewer's locale, stored text as fallback (Q8); codes; texts en/fr; migrations; resolvers.
+- Acceptance: test-host specs for read-time rendering with the stored-text fallback, feed paging, unread count, read marking, own-feed-only guard, preference overrides, tenant isolation, idempotent `notify` with the same eventId.
 - Depends on: N1, K3.
 
-**N3 rules engine and mail.** Subscribers built from host `rules` (event, then `to()`, then `Recipients.contactsOf`, then preference filter, then in-app item and/or queued mail via `@nxgt/mail` on the host's `mails` queue). Base templates (layout, generic) plus the host template registry. Signed one-click unsubscribe tokens (`List-Unsubscribe`, `List-Unsubscribe-Post`). Delivery log `notifications_deliveries`.
+**N3 rules engine and mail.** Subscribers built from host `rules` (event, then `to()`, then `Recipients.contactsOf`, then preference filter, then in-app item and/or queued mail via `@nxgt/mail` on the host's `mails` queue). Base templates (layout, generic) as a Maizzle build read by `@nxgt/mail/renderer`, plus host templates as typed functions returning `Rendered` (Q2). Signed one-click unsubscribe tokens (`List-Unsubscribe`, `List-Unsubscribe-Post`). Delivery log `notifications_deliveries`.
 - Acceptance: event-to-mail spec on the test host (`sentMails()`), duplicate event yields one mail, opted-out type yields no mail, unsubscribe token round trip, locale picked from the contact.
 - Depends on: N2, K4.
 

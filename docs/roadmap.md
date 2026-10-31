@@ -30,7 +30,7 @@ What the alxia plugins give a host application, by stage. Plan:
 - **Kernel phase 2** with the invoicing plugin: numbering, organisation
   settings, `defineDocument`.
 - A public `@alxia/plugins` for the UI manifest and route helper, once a
-  second plugin exists (Q4).
+  second plugin exists.
 
 ## Not planned (v1)
 
