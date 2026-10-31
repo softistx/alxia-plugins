@@ -82,7 +82,7 @@
         "@alxia/events": "^0.1.0",
         "@alxia/modules": "^0.1.0",
         "@alxia/tenancy": "^0.1.0",
-        "@nxgt/mail": "^1.0.0",
+        "@nxgt/mail": "^1.2.0",
         "@nxgt/mongo": "^0.24.0 || ^0.25.0",
         "graphql": "^16.0.0 || ^17.0.0",
         "typescript": "^6.0.3 || ^7.0.0",
