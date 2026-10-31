@@ -13,6 +13,7 @@ export { resolveChannels } from './preferences';
 export {
 	type Change,
 	keyOf,
+	type LiveSource,
 	notificationsChannels,
 	type RealtimeChannel,
 } from './realtime';

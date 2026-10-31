@@ -43,8 +43,16 @@ export const notificationsChannels = {
  */
 export interface RealtimeChannel {
 	publish(change: Change): Promise<unknown>;
-	stream(key: string): AsyncIterator<Change>;
+	stream(key: string): LiveSource<Change>;
 }
+
+/**
+ * A stream of the channel: `ready()` (`@nxgt/redis` 0.13) resolves once Redis
+ * confirmed the `SUBSCRIBE`, so a change published after it is heard.
+ */
+export type LiveSource<Item> = AsyncIterator<Item> & {
+	ready?(): Promise<void>;
+};
 
 export const SKIP: unique symbol = Symbol('skip');
 
@@ -52,18 +60,26 @@ export const SKIP: unique symbol = Symbol('skip');
  * Turns the changes of `source` into the results of a GraphQL subscription.
  * `map` returns `SKIP` for a change the viewer does not see. With `initial`,
  * the first result is that one, and `source` is already being read while it is
- * computed, so a change that lands meanwhile is not lost. `return()` ends
+ * computed, so a change that lands meanwhile is not lost. `source.ready()` is
+ * awaited before any read or result, so a change published once the first
+ * result is out is never lost to the `SUBSCRIBE` still in flight. `return()` ends
  * `source` at once, even while a `next()` waits.
  */
 export function liveStream<Item, Result>(
-	source: AsyncIterator<Item>,
+	source: LiveSource<Item>,
 	map: (item: Item) => Promise<Result | typeof SKIP>,
 	initial?: () => Promise<Result>,
 ): AsyncIterableIterator<Result> {
 	let ahead: Promise<IteratorResult<Item>> | undefined;
 	let started = initial === undefined;
+	// Starts the subscription now; a failure is surfaced by the first next().
+	const ready = source.ready?.();
+	ready?.catch(() => undefined);
+	let ended = false;
 	const iterator: AsyncIterableIterator<Result> = {
 		async next() {
+			await ready;
+			if (ended) return { done: true, value: undefined };
 			if (!started && initial) {
 				started = true;
 				ahead = source.next();
@@ -80,10 +96,12 @@ export function liveStream<Item, Result>(
 			}
 		},
 		async return() {
+			ended = true;
 			await source.return?.();
 			return { done: true, value: undefined };
 		},
 		async throw(error) {
+			ended = true;
 			await source.return?.();
 			throw error;
 		},
