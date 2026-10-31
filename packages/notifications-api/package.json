@@ -43,11 +43,11 @@
 		"@softistx/notifications-contracts": "workspace:*"
 	},
 	"devDependencies": {
-		"@alxia/access": "^0.1.0",
+		"@alxia/access": "^0.2.0",
 		"@alxia/modules": "^0.1.0",
-		"@alxia/tenancy": "^0.1.0",
+		"@alxia/tenancy": "^0.1.1",
 		"@graphql-tools/schema": "^10.0.0",
-		"@nxgt/mongo": "^0.25.0",
+		"@nxgt/mongo": "^0.25.1",
 		"@softistx/plugin-kit": "workspace:*",
 		"@types/bun": "^1.4.4",
 		"graphql": "^16.0.0",
@@ -56,7 +56,7 @@
 		"zod": "^4.6.5"
 	},
 	"peerDependencies": {
-		"@alxia/access": "^0.1.0",
+		"@alxia/access": "^0.2.0",
 		"@alxia/modules": "^0.1.0",
 		"@alxia/tenancy": "^0.1.0",
 		"@nxgt/mongo": "^0.24.0 || ^0.25.0",

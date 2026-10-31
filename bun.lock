@@ -56,12 +56,11 @@
         "@softistx/notifications-contracts": "workspace:*",
       },
       "devDependencies": {
-        "@alxia/access": "^0.1.0",
-        "@alxia/events": "^0.1.0",
+        "@alxia/access": "^0.2.0",
         "@alxia/modules": "^0.1.0",
-        "@alxia/tenancy": "^0.1.0",
+        "@alxia/tenancy": "^0.1.1",
         "@graphql-tools/schema": "^10.0.0",
-        "@nxgt/mongo": "^0.25.0",
+        "@nxgt/mongo": "^0.25.1",
         "@softistx/plugin-kit": "workspace:*",
         "@types/bun": "^1.4.4",
         "graphql": "^16.0.0",
@@ -70,7 +69,7 @@
         "zod": "^4.6.5",
       },
       "peerDependencies": {
-        "@alxia/access": "^0.1.0",
+        "@alxia/access": "^0.2.0",
         "@alxia/modules": "^0.1.0",
         "@alxia/tenancy": "^0.1.0",
         "@nxgt/mongo": "^0.24.0 || ^0.25.0",
@@ -83,7 +82,7 @@
       "name": "@softistx/notifications-contracts",
       "version": "0.0.0",
       "devDependencies": {
-        "@alxia/events": "^0.1.0",
+        "@alxia/events": "^0.1.1",
         "@softistx/plugin-kit": "workspace:*",
         "@types/bun": "^1.4.4",
         "graphql": "^16.0.0",
@@ -102,13 +101,13 @@
       "name": "@softistx/plugin-kit",
       "version": "0.0.0",
       "devDependencies": {
-        "@alxia/access": "^0.1.0",
-        "@alxia/events": "^0.1.0",
+        "@alxia/access": "^0.2.0",
+        "@alxia/events": "^0.1.1",
         "@alxia/modules": "^0.1.0",
-        "@alxia/tenancy": "^0.1.0",
+        "@alxia/tenancy": "^0.1.1",
         "@graphql-tools/schema": "^10.0.0",
         "@nxgt/mail": "^1.1.0",
-        "@nxgt/mongo": "^0.25.0",
+        "@nxgt/mongo": "^0.25.1",
         "@nxgt/msw-graphql": "^0.7.0",
         "@nxgt/redis": "^0.12.0",
         "@types/bun": "^1.4.4",
@@ -120,7 +119,7 @@
         "zod": "^4.6.5",
       },
       "peerDependencies": {
-        "@alxia/access": "^0.1.0",
+        "@alxia/access": "^0.2.0",
         "@alxia/events": "^0.1.0",
         "@alxia/modules": "^0.1.0",
         "@alxia/tenancy": "^0.1.0",
@@ -160,13 +159,13 @@
     "typescript": "~6.0.3",
   },
   "packages": {
-    "@alxia/access": ["@alxia/access@0.1.0", "", { "peerDependencies": { "@alxia/modules": "^0.1.0", "typescript": "^6.0.3 || ^7.0.0" } }, "sha512-YIumjfRjRIAoggXWiT08tHMUteCe2eTM4d0iSP+rLu5CR8hMISsrfA/facHkywtwoYWQrLpEEYoXS+HZ9czzmg=="],
+    "@alxia/access": ["@alxia/access@0.2.0", "", { "peerDependencies": { "@alxia/modules": "^0.1.0", "typescript": "^6.0.3 || ^7.0.0" } }, "sha512-3uPk2fqZemLARceGIXk4uAkW83MXswZ2qDSlIrvjDWYEs1eJXhlWD2/wJtQ4VrJVYjKv4jXJYgXOWOgKr3Am1w=="],
 
-    "@alxia/events": ["@alxia/events@0.1.0", "", { "peerDependencies": { "@alxia/modules": "^0.1.0", "@alxia/tenancy": "^0.1.0", "@nxgt/mongo": "^0.24.0", "@nxgt/redis": "^0.9.0", "mongodb": "^7.7.0", "typescript": "^6.0.3 || ^7.0.0", "zod": "^4.6.5" } }, "sha512-z7ZmrclkyhlAY25luvc6Eh1e6kF2wClZa57SKERsvz15Un+RXO4MZ3Dq8EXlv875DLh05XqfZpGoqU5amjtIig=="],
+    "@alxia/events": ["@alxia/events@0.1.1", "", { "peerDependencies": { "@alxia/modules": "^0.1.0", "@alxia/tenancy": "^0.1.1", "@nxgt/mongo": "^0.25.1", "@nxgt/redis": "^0.9.0", "mongodb": "^7.7.0", "typescript": "^6.0.3 || ^7.0.0", "zod": "^4.6.5" } }, "sha512-fuV+M6GvdyNYhxz3cc/vgS3y5Ipyh3t4AuB+BRrDgxtpmNuCXG1iLOCRex2s7R1aF7jcZdPwBnzasif3mrs5OA=="],
 
     "@alxia/modules": ["@alxia/modules@0.1.0", "", { "peerDependencies": { "typescript": "^6.0.3 || ^7.0.0" } }, "sha512-LPS9UGmZXXklavomyHDCbkhURJ+/EQ22Wz2XcjpCYf52cZLgBT/D9TRAxdCZhbdAzIXFvFlbwAwgtLuoiILQlA=="],
 
-    "@alxia/tenancy": ["@alxia/tenancy@0.1.0", "", { "peerDependencies": { "@alxia/modules": "^0.1.0", "@nxgt/mongo": "^0.24.0", "mongodb": "^7.7.0", "typescript": "^6.0.3 || ^7.0.0" } }, "sha512-uq85YZ1VKaURqO+vzofRqq9Efoze81VogLOp6fSVDuduiBr4R/3Pyr+VxHcdSzX1CmfznWWJ0imc0S1rJ9OMfA=="],
+    "@alxia/tenancy": ["@alxia/tenancy@0.1.1", "", { "peerDependencies": { "@alxia/modules": "^0.1.0", "@nxgt/mongo": "^0.25.1", "mongodb": "^7.7.0", "typescript": "^6.0.3 || ^7.0.0" } }, "sha512-kAgTbUHDGgMZM546Khl3Ry6gAdpFHJPeQ5ZvHFYoN8hkiOssb0ZpLWyN6OUCtURMryPo2II0yZdc/0qfyXv1BA=="],
 
     "@babel/code-frame": ["@babel/code-frame@7.29.7", "", { "dependencies": { "@babel/helper-validator-identifier": "^7.29.7", "js-tokens": "^4.0.0", "picocolors": "^1.1.1" } }, "sha512-Aup7aUOfpbAUg2ROOJN6Iw5f9DMBlzu0mIkm/malLQFN/YQgO48wCj0Kxa3sEHJvPVFg7siR+qRInwXd2qhQKw=="],
 
@@ -300,7 +299,7 @@
 
     "@nxgt/mail": ["@nxgt/mail@1.1.0", "", { "peerDependencies": { "@opentelemetry/api": "^1.9.0", "typescript": "^6.0.3 || ^7.0.0" }, "optionalPeers": ["@opentelemetry/api"] }, "sha512-ALdFRmViYhKHtwrTslFJjbnqG0oVNlubpsWSNuP4VeMfYdx8mqkbCuquOm7DXJneGjvG9hurMLKPxzYo83IxXQ=="],
 
-    "@nxgt/mongo": ["@nxgt/mongo@0.25.0", "", { "peerDependencies": { "mongodb": ">=7.0.0 <8", "typescript": "^6.0.3 || ^7.0.0", "zod": ">=4.6.5 <5" } }, "sha512-GYUeSCDy2ubMSH6cJl14H+j7TEbVg/sp2e5nESpCoxioWjXRg845pPQKIExzh2XLKHnVFKGnfafcW2WGmP/Bng=="],
+    "@nxgt/mongo": ["@nxgt/mongo@0.25.1", "", { "peerDependencies": { "mongodb": ">=7.0.0 <8", "typescript": "^6.0.3 || ^7.0.0", "zod": ">=4.6.5 <5" } }, "sha512-kCjDnAicn4I1aGrhyv1l8NLWEM+soDk6mXEBCjbdW1ul26zxs3KcfcCti9eDJMuwJGZJ19EJBuooRYv7+9PjzA=="],
 
     "@nxgt/msw-graphql": ["@nxgt/msw-graphql@0.7.0", "", { "peerDependencies": { "@graphql-tools/mock": "^9.1.0 || ^10.0.0", "@graphql-tools/schema": "^10.0.0 || ^11.0.0", "graphql": "^16.0.0 || ^17.0.0", "msw": "^2.12.10 || ^3.0.0", "typescript": "^6.0.3 || ^7.0.0" }, "optionalPeers": ["@graphql-tools/mock", "@graphql-tools/schema"] }, "sha512-pZYDE8eW6vjA3l+R24frk8VNPK1Yr1QVa+864STtdpGm0QzIL5o50j6qMvlDR258/cFYxSxbiU8F10HI6GXhbQ=="],
 

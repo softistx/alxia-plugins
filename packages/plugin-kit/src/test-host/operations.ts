@@ -76,7 +76,9 @@ export async function emitEvent(
 	const mongo = await parts.tenancy.databaseOf(tenant);
 	await mongo.transaction(async (tx) => {
 		await parts.events.emit(
-			{ tenant, mongo: tx },
+			// Safe: the harness store is typed loosely, so `tx` is `Mongo<any>`, whose `db`
+			// @nxgt/mongo 0.25.1 no longer widens to the `_outbox` and `_inbox` collections.
+			{ tenant, mongo: tx as never },
 			{ occurredAt: parts.clock.now(), ...event },
 		);
 	});
