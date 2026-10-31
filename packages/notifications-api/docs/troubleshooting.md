@@ -48,7 +48,7 @@ No row at all means the rule did not run for that user: the rule has no
 The token of `unsubscribeNotifications` / `api.unsubscribe` is not one this
 module signed: it was altered or cut, signed with another secret (the
 `mail.unsubscribe.secret` changed since the mail went out), made for another
-tenant, or names a type the host no longer declares. Nothing is changed.
+tenant or for an organization that is unknown or deleted, or names a type the host no longer declares. Nothing is changed.
 Send the user to their preferences screen instead.
 
 ## `notifications: rule for "<event>" sends mail (template "<name>") but the module has no mail option and ports.mails`

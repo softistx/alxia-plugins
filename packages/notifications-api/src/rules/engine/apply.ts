@@ -55,6 +55,7 @@ export async function applyRule(
 	rule: AnyRule,
 	event: EventEnvelope,
 ): Promise<void> {
+	// checkRules guarantees every rule's type is declared.
 	const type = deps.types.get(rule.type) as NotificationType;
 	const userIds = [
 		...new Set(

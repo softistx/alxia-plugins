@@ -248,7 +248,7 @@ links. Two ways to use it:
   `api.readUnsubscribeToken(token)` to find the tenant first.
 
 Both set `email: false` for that user and type and leave `inApp` alone; a second
-click changes nothing. A forged, truncated or other-tenant token, or an unknown
+click changes nothing. A forged, truncated or other-tenant token, a tenant that is unknown or deleted, or an unknown
 type, is `notifications.errors.invalid-unsubscribe`; a mandatory type is
 `notifications.errors.mandatory-type`.
 

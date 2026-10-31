@@ -92,9 +92,9 @@ await events.emit(source, notificationCreated({
 }));
 ```
 
-The event is reserved: `notifications-api` does not emit it yet, and the realtime
-slice (N4) will. `notifications.notification.created` has the notification as its aggregate and a
-JSON payload (dates as ISO strings), as `@alxia/events` asks.
+The event is reserved: `notifications-api` does not emit it yet. A later release
+adds realtime delivery and emits it. `notifications.notification.created` has the
+notification as its aggregate and a JSON payload (dates as ISO strings), as `@alxia/events` asks.
 
 ## The SDL
 

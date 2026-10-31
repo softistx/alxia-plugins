@@ -24,6 +24,7 @@ function signature(secret: string, body: string): Buffer {
 	return createHmac('sha256', secret).update(body).digest();
 }
 
+// Temporary, until @nxgt/mail#115 (tracked in alxia-plugins#17): a signing helper for unsubscribe tokens.
 /**
  * A signed, URL-safe token: `base64url(claims).base64url(HMAC-SHA256)`. It
  * has no expiry, since an unsubscribe link in an old mail must keep working,
