@@ -92,4 +92,4 @@ host.clock.advance(60_000);
 await host.stop();
 ```
 
-See [docs/plugin-authoring.md](../../docs/plugin-authoring.md) for the full guide.
+See [docs/guide.md](./docs/guide.md) for the full guide.

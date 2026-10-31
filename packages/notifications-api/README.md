@@ -189,7 +189,9 @@ channels from the type's defaults and the user's preferences
   uses the texts `<template>.title`/`.body` (or `<type>.title`/`.body`) when
   the host defines them, else the params' `title` and `body`. A `link` param
   becomes the item's link. The base e-mail's name `generic` is never a texts
-  key: with `template: 'generic'` the keys tried are `<type>.title`/`.body`.
+  key: with `template: 'generic'` the keys tried are `<type>.title`/`.body`. With
+  neither texts nor a `title`, no item is created: the `in-app` row is skipped
+  with `no-text` and the event goes on.
 - **mail** (only when the rule has a `template`, the channel is on and the
   contact has an address): the mail is rendered in the contact's locale and
   added to `ports.mails` as a `MailJob` with `idempotencyKey` and queue job id
@@ -199,7 +201,7 @@ channels from the type's defaults and the user's preferences
   `template` sends no mail. With a base template the title and body come from
   the host's texts in the contact's locale (`<template>.title`/`.body`, then
   `<type>.title`/`.body`), else from the `title` and `body` params; with none of
-  them the mail (and the in-app item) is skipped with the reason `no-text` and the event goes on.
+  them the mail is skipped.
 
 `ports.mails` has this shape (`MailsQueue`):
 
@@ -441,6 +443,6 @@ tenant-isolation spec in `perOrganization` only), with the in-memory
 
 ## Not yet
 
-- The UI is a separate package.
+- The UI is a separate package: [`@softistx/notifications-ui`](https://www.npmjs.com/package/@softistx/notifications-ui).
 
 See the [roadmap](docs/roadmap.md).

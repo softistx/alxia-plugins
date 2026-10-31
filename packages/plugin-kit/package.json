@@ -9,6 +9,7 @@
 	"files": [
 		"dist",
 		"schema",
+		"docs",
 		"README.md",
 		"package.json"
 	],
