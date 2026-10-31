@@ -2,8 +2,8 @@ import { defineMigration } from '@nxgt/mongo/migrations';
 import { deliveries, items, preferences } from './collections';
 
 /**
- * Migration ids are `notifications.NNNN-slug`: `@nxgt/mongo` refuses a `/` in
- * an id, so the plan's `<plugin>/NNNN-slug` is spelled with a dot.
+ * Migration ids are `notifications.NNNN-slug` (plan §2.7); `@nxgt/mongo`
+ * refuses a `/` in an id.
  */
 export const migrations = [
 	defineMigration({

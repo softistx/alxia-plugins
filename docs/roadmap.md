@@ -5,20 +5,9 @@ What the alxia plugins give a host application, by stage. Plan:
 
 ## Now
 
-- **`@softistx/notifications-contracts`** (#2): the types, the `Recipients` port with
-  its conformance suite, the plugin's event and the GraphQL SDL.
 - **schoolz moves to one database per school** (schoolz-api#279).
-- **Plugin workspace and `@softistx/plugin-kit`** (#1): the UI manifest, the
-  route helper, i18n and mock merges, a test host, publishing to GitHub
-  Packages.
 - **Kernel adoption by the hosts**: operix-api (#54, #139), then
   schoolz-api (#280, #281).
-
-## Next
-
-- **Notifications v1** (#2–#6): an in-app feed with a live unread count,
-  queued mail with one-click unsubscribe, preferences per user and type,
-  `notify()` for direct sends, and rules the host declares on its events.
 
 ## Later
 
@@ -43,3 +32,10 @@ What the alxia plugins give a host application, by stage. Plan:
   permissions and guards, events with a transactional outbox. Every plugin
   builds on it. softistx/alxia#472. `@alxia/modules` 0.1.0,
   `@alxia/tenancy` 0.1.0, `@alxia/access` 0.1.0, `@alxia/events` 0.1.0.
+- **Plugin workspace and `@softistx/plugin-kit`** (#1): the UI manifest, the
+  route helper, i18n and mock merges, a test host. `@softistx/plugin-kit` 0.1.0.
+- **Notifications v1** (#2–#6): an in-app feed with a live unread count, queued
+  mail with one-click unsubscribe, preferences per user and type, `notify()` for
+  direct sends, and rules the host declares on its events.
+  `@softistx/notifications-contracts` 0.1.0, `@softistx/notifications-api` 0.1.0,
+  `@softistx/notifications-ui` 0.1.0 (with `@softistx/plugin-kit` 0.1.0).
