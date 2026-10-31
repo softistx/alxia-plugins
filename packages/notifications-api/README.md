@@ -2,8 +2,9 @@
 
 The API half of the notifications plugin, as an `@alxia/modules` module: the
 viewer's in-app feed, unread count, read marking, per-user preferences with
-mandatory types, and `notify()` for other modules. See [Not yet](#not-yet) for
-what comes in later slices, and [docs/](docs/README.md) for the roadmap and
+mandatory types, rules and queued mail, live `notificationAdded` and unread-count
+subscriptions, and `notify()` for other modules. The UI is a separate package (see
+[Not yet](#not-yet)); see [docs/](docs/README.md) for the roadmap and
 troubleshooting.
 
 Private, published to GitHub Packages (see
@@ -12,13 +13,13 @@ the registry setup).
 
 ```sh
 bun add @softistx/notifications-api @softistx/notifications-contracts \
-  @alxia/access @alxia/events @alxia/modules @alxia/tenancy @nxgt/mail @nxgt/mongo \
+  @alxia/access @alxia/events @alxia/modules @alxia/tenancy @nxgt/mail @nxgt/mongo @nxgt/redis \
   graphql zod typescript
 ```
 
 Peers: `@alxia/access` (`^0.2.0`), `@alxia/events` (`^0.1.0`), `@alxia/modules`,
-`@alxia/tenancy` (`^0.1.0`), `@nxgt/mail` (`^1.0.0`),
-`@nxgt/mongo` (`^0.24.0 || ^0.25.0`), `graphql` (`^16.0.0 || ^17.0.0`), `zod`
+`@alxia/tenancy` (`^0.1.0`), `@nxgt/mail` (`^1.2.0`),
+`@nxgt/mongo` (`^0.24.0 || ^0.25.0`), `@nxgt/redis` (`^0.12.0`), `graphql` (`^16.0.0 || ^17.0.0`), `zod`
 (`^4.6.5`), `typescript` (`^6.0.3 || ^7.0.0`).
 
 ## Exports
@@ -185,8 +186,8 @@ interface MailsQueue {
 ```
 
 The host provides the queue: a bound `@nxgt/redis` queue of the `mailJob` schema
-fits. `@nxgt/redis` is the host's own dependency, not a peer of this package,
-which only calls `add`.
+fits; the mail code itself only calls `add`. `@nxgt/redis` is also a peer
+of this package, for the realtime channel.
 
 A rule that cannot work (unknown type or template, a `template` without
 `mail` and `ports.mails`, a secret under 32 characters) throws when the module

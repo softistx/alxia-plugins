@@ -43,6 +43,14 @@ was disconnected misses what was published meanwhile, so after a reconnect it
 reads `notificationUnreadCount` or restarts `notificationUnreadCountChanged`,
 whose first result is the current count.
 
+## The unread count missed one change
+
+`@nxgt/redis` opens its `SUBSCRIBE` on the first read of a stream, without
+waiting for it. A change published by another instance between the count query
+and the `SUBSCRIBE` reaching Redis can be missed. The next change re-counts, so
+the unread count corrects itself; a client that cares re-reads
+`notificationUnreadCount` after connecting.
+
 ## Why did my user get no mail?
 
 Every mail decision is a row in `notifications_deliveries` (channel `mail`, per
