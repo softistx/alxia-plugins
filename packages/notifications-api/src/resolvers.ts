@@ -1,14 +1,19 @@
-import { requireMember } from '@alxia/access';
+import { type GuardContext, requireMember, requireViewer } from '@alxia/access';
+import type { ModuleName } from '@alxia/modules';
+import type { ModuleSource } from '@alxia/tenancy';
 import { NotificationsError, toGraphqlError } from './errors';
-import type { NotifyScope, Service } from './service';
+import type { NotificationsMongo, NotifyScope, Service } from './service';
 
 /** What the resolvers read from the GraphQL context: the names the test host and a real host share. */
-export interface Context {
-	readonly viewer: { readonly id: string } | null;
-	readonly access: never;
-	readonly scope: () => Promise<{ tenant: { id: string }; member: unknown }>;
+export interface Context
+	extends GuardContext<
+		ModuleSource<unknown, unknown> & { tenant: { id: string }; member: unknown }
+	> {
 	readonly tenancy: {
-		forModule(source: never, name: never): { mongo: unknown };
+		forModule(
+			source: ModuleSource<unknown, unknown>,
+			name: ModuleName,
+		): { mongo: unknown };
 	};
 }
 
@@ -21,18 +26,12 @@ async function own(ctx: Context): Promise<{
 	userId: string;
 	scope: NotifyScope;
 }> {
-	// Safe: the context is the host's, the guard reads its viewer and scope.
-	const scope = (await requireMember(ctx as never)) as unknown as {
-		tenant: { id: string };
-	};
-	const viewer = ctx.viewer as { id: string };
-	const { mongo } = ctx.tenancy.forModule(
-		scope as never,
-		'notifications' as never,
-	);
+	const scope = await requireMember(ctx);
+	const viewer = requireViewer(ctx);
+	const { mongo } = ctx.tenancy.forModule(scope, 'notifications');
 	return {
 		userId: viewer.id,
-		scope: { tenant: scope.tenant, mongo: mongo as never },
+		scope: { tenant: scope.tenant, mongo: mongo as NotificationsMongo },
 	};
 }
 
