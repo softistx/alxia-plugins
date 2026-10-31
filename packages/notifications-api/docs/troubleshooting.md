@@ -22,17 +22,65 @@ type's `defaults` and cannot be changed. Hide the switch in the UI when
 The `after` cursor was made for another user or another `unreadOnly` value, or
 was altered. Restart from the first page.
 
-## `Cannot return null for non-nullable field Mutation.unsubscribeNotifications.`
+## `Cannot return null for non-nullable field Subscription.notificationAdded.`
 
-The SDL declares `unsubscribeNotifications` and `Subscription.notificationAdded`,
-but this package does not resolve them yet: signed unsubscribe tokens arrive with
-the mail slice and the subscription with the realtime slice.
+The SDL declares `Subscription.notificationAdded`, but this package does not
+resolve it yet: it arrives with the realtime slice.
+
+## Why did my user get no mail?
+
+Every mail decision is a row in `notifications_deliveries` (channel `mail`, per
+user, type and event id). Look there first: `status: 'queued'` means the mail
+was handed to your `mails` queue (check your worker next), and `status:
+'skipped'` has a `reason`:
+
+- `opted-out`: the user switched the e-mail channel of that type off (or the
+  type's default is off). Mandatory types ignore the user's choice.
+- `no-address`: `Recipients.contactsOf` returned the user without an `email`.
+- `inactive`: the contact has `active: false`.
+- `unknown-user`: `contactsOf` returned nothing for that id in this tenant.
+
+No row at all means the rule did not run for that user: the rule has no
+`template`, the event type does not match, or `to()` did not return the id.
+
+## `notifications.errors.invalid-unsubscribe`
+
+The token of `unsubscribeNotifications` / `api.unsubscribe` is not one this
+module signed: it was altered or cut, signed with another secret (the
+`mail.unsubscribe.secret` changed since the mail went out), made for another
+tenant or for an organization that is unknown or deleted, or names a type the host no longer declares. Nothing is changed.
+Send the user to their preferences screen instead.
+
+## `notifications: rule for "<event>" sends mail (template "<name>") but the module has no mail option and ports.mails`
+
+A rule has a `template` and `notificationsModule` was given no `mail` option or no
+`ports.mails`. Pass both, or remove the `template` for an in-app-only rule.
+The same check names an unknown type (`names the unknown type`) or an unknown
+mail template (`names the unknown mail template`): declare the type in `types`,
+and either define the template in `mail.templates` or use `generic`.
+
+## `notifications: the unsubscribe secret must be at least 32 characters`
+
+`mail.unsubscribe.secret` is too short to sign with. Use a random value of 32
+characters or more from your secrets store.
+
+## `notifications: the base e-mails are not built (mails/mail-manifest.json)`
+
+The package's `mails/` folder is missing: you are running from a checkout
+that was not built. Run `bun run build:mail` in `packages/notifications-api`
+(an installed package ships it).
+
+## `module "notifications" subscribes to "<event>", which no module in the registry emits`
+
+Code `events.unknown-subscription`. Each rule is a subscriber of its `event`; `@alxia/events` refuses a subscriber
+of a type no module declares in `emits`. Declare the event in the module that
+emits it. A rule that is registered but silent usually names an event type
+written differently from the emitter's.
 
 ## `notifications.errors.invalid-input`
 
 The code is declared and translated, but this version raises none: it is kept
-for the input validation of the rules and mail slices. Nothing to fix on your
-side today.
+for input validation in a later slice. Nothing to fix on your side today.
 
 ## `notifications: duplicate type "<key>"`
 

@@ -12,10 +12,12 @@ the registry setup).
 
 ```sh
 bun add @softistx/notifications-api @softistx/notifications-contracts \
-  @alxia/access @alxia/modules @alxia/tenancy @nxgt/mongo graphql zod typescript
+  @alxia/access @alxia/events @alxia/modules @alxia/tenancy @nxgt/mail @nxgt/mongo \
+  graphql zod typescript
 ```
 
-Peers: `@alxia/access`, `@alxia/modules`, `@alxia/tenancy` (`^0.1.0`),
+Peers: `@alxia/access` (`^0.2.0`), `@alxia/events` (`^0.1.0`), `@alxia/modules`,
+`@alxia/tenancy` (`^0.1.0`), `@nxgt/mail` (`^1.0.0`),
 `@nxgt/mongo` (`^0.24.0 || ^0.25.0`), `graphql` (`^16.0.0 || ^17.0.0`), `zod`
 (`^4.6.5`), `typescript` (`^6.0.3 || ^7.0.0`).
 
@@ -35,7 +37,10 @@ Everything comes from the package root (`.`).
 | `GENERIC_TEMPLATE` | const | The template key of items created from a `title` instead of a `templateKey`. |
 | `Texts` | type | Texts per locale: `{ en: { key: 'text' } }`. |
 | `NotificationsApi` | type | What `notifications.api` offers other modules (`notify`). |
-| `NotificationsOptions` | type | The options of `notificationsModule`. |
+| `NotificationsOptions`, `MailOptions` | types | The options of `notificationsModule`, and its `mail` part. |
+| `mailJob`, `MailJob`, `MailsQueue`, `sendMailJob` | zod schema, types, function | The job on the host's `mails` queue, the queue port, and what the host's mail worker runs. See [Rules and mail](#rules-and-mail). |
+| `MailTemplate`, `MailTemplateContext` | types | A host mail template: a typed function returning `Rendered`. |
+| `signUnsubscribeToken`, `verifyUnsubscribeToken`, `UnsubscribeClaims` | functions, type | The signed unsubscribe token (HMAC-SHA256), for hosts that sign or check one themselves. |
 | `NotifyInput`, `NotifyResult`, `NotifyScope` | types | The argument, result and scope of `api.notify`. |
 | `NotificationsMongo` | type | A handle holding the two collections. |
 | `FeedOptions`, `FeedPage`, `NotificationView`, `PreferenceView` | types | The shapes the feed and preferences return. |
@@ -46,7 +51,8 @@ Everything comes from the package root (`.`).
 import { notificationsModule } from '@softistx/notifications-api';
 
 export const notifications = notificationsModule({
-	ports: { recipients }, // your Recipients implementation, see -contracts
+	ports: { recipients }, // your Recipients implementation, see
+	// ../notifications-contracts/README.md (add `mails` for rules that send mail)
 	types: [
 		{ key: 'invoice-overdue', defaults: { inApp: true, email: true } },
 		{ key: 'password-changed', defaults: { inApp: true, email: true }, mandatory: true },
@@ -61,15 +67,18 @@ export const notifications = notificationsModule({
 export const registered = [/* ..., */ notifications] as const;
 ```
 
-The module owns `notifications_items` and `notifications_preferences`, and its
+The module owns `notifications_items`, `notifications_preferences` and
+`notifications_deliveries`, and its
 GraphQL comes from the contracts' `schema/notifications.graphqls`.
 
 ### Migration
 
-`notifications.0001-indexes` creates the indexes of both collections: unique
+`notifications.0001-indexes` creates the indexes of the first two collections: unique
 `{ userId, type, eventId }` on items (the idempotency key of `notify`) and
 unique `{ userId, type }` on preferences. It is idempotent (creating an index
-that exists is a no-op) and runs outside a transaction. You register nothing:
+that exists is a no-op) and runs outside a transaction.
+`notifications.0002-deliveries-indexes` creates the unique
+`{ userId, type, eventId, channel }` index of the delivery log. You register nothing:
 it is part of the module, so the `@alxia/tenancy` store that was given the
 registry runs it with the rest of its migrations, per tenant, when you migrate
 your tenants.
@@ -99,9 +108,164 @@ const result = await notifications.api.notify(
 - `created`: the notification was written.
 - `duplicate`: the same `{userId, type, eventId}` was notified before; nothing is written.
 - `muted`: the user switched the in-app channel of that type off. A mandatory type is never muted. `muted` wins over `duplicate`: a muted user notified again with the same `eventId` gets `muted`.
+
+Two more rules:
+
 - Without a `templateKey`, pass `title` (and `body`): they are shown as given.
 - An unknown type or a template with no text and no `title` throws a
   `NotificationsError` with a code.
+
+## Rules and mail
+
+A rule turns a host event into notifications. `notificationsModule` makes one
+subscriber per event type from `rules` (declare the events in some module's
+`emits`, as for any `@alxia/events` subscriber): so each event is delivered
+once per module by the events inbox, and the delivery log below makes the mail
+once-only even if a handler is called again.
+
+```ts
+import { rule } from '@softistx/notifications-contracts';
+import { notificationsModule, sendMailJob } from '@softistx/notifications-api';
+
+export const notifications = notificationsModule({
+	ports: {
+		recipients,
+		mails: mailsQueue, // your bound @nxgt/redis queue of `mailJob`
+	},
+	types: [{ key: 'invoice-overdue', defaults: { inApp: true, email: true } }],
+	rules: [
+		rule<{ ownerIds: string[]; number: string }>('invoicing.invoice.overdue', {
+			type: 'invoice-overdue',
+			template: 'generic', // or the name of one of your own templates
+			to: (event) => event.payload.ownerIds,
+			params: (event) => ({
+				title: `Invoice ${event.payload.number} is overdue`,
+				body: 'Please pay it.',
+				link: `https://app.example.com/invoices/${event.payload.number}`,
+			}),
+		}),
+	],
+	mail: {
+		brand: 'Acme',
+		unsubscribe: {
+			secret: process.env.NOTIFICATIONS_SECRET!, // 32 characters or more
+			url: (token) => `https://app.example.com/unsubscribe?token=${token}`,
+		},
+	},
+});
+
+// The host's mail worker (one per process that sends):
+mailsQueue.work((job) => sendMailJob(mailer, job.data));
+```
+
+For each rule and each user id `to()` returns, the engine reads the contact
+(`Recipients.contactsOf`), skips an unknown or inactive user, resolves the
+channels from the type's defaults and the user's preferences
+(`resolveChannels`), then:
+
+- **in-app** (channel on): `api.notify` with `eventId` = the event's id. The item
+  uses the texts `<template>.title`/`.body` (or `<type>.title`/`.body`) when
+  the host defines them, else the params' `title` and `body`. A `link` param
+  becomes the item's link.
+- **mail** (only when the rule has a `template`, the channel is on and the
+  contact has an address): the mail is rendered in the contact's locale and
+  added to `ports.mails` as a `MailJob` with `idempotencyKey` and queue job id
+  = a hash of `tenant/type/eventId/userId`, tags `{ notification: <type> }`,
+  and the `List-Unsubscribe` / `List-Unsubscribe-Post` headers (`listUnsubscribe`
+  from `@nxgt/mail`; left out for a mandatory type). A rule without a
+  `template` sends no mail.
+
+`ports.mails` has this shape (`MailsQueue`):
+
+```ts
+interface MailsQueue {
+	add(job: MailJob, options?: { id?: string }): Promise<unknown>;
+}
+```
+
+The host provides the queue: a bound `@nxgt/redis` queue of the `mailJob` schema
+fits. `@nxgt/redis` is the host's own dependency, not a peer of this package,
+which only calls `add`.
+
+A rule that cannot work (unknown type or template, a `template` without
+`mail` and `ports.mails`, a secret under 32 characters) throws when the module
+is built, not at the first event.
+
+### Templates
+
+Two kinds, found by the rule's `template` name (the host's win):
+
+- **Base templates**, built with Maizzle (`@nxgt/mail-i18n`) at the package's
+  build and read at run time by `@nxgt/mail/renderer`. `generic` takes the
+  params `title` and `body`; with a `link` param it is the action variant
+  (button with `actionLabel`, default the `notifications.action.open` text).
+  Built in `en` and `fr`; the contact's locale is matched with `pickLocale`
+  (`fr-CA` gets `fr`, an unknown language gets `en`). The footer shows `brand`
+  and the unsubscribe link.
+- **Host templates**, typed functions in `mail.templates`:
+
+```ts
+import type { MailTemplate } from '@softistx/notifications-api';
+
+const invoicePaid: MailTemplate = (params, { locale, brand, unsubscribeUrl }) => ({
+	subject: locale.startsWith('fr') ? `Facture ${params.number} payée` : `Invoice ${params.number} paid`,
+	html: `<p>...</p><a href="${unsubscribeUrl}">Unsubscribe</a>`,
+	text: `... ${unsubscribeUrl}`,
+});
+// notificationsModule({ ..., mail: { ..., templates: { 'invoice-paid': invoicePaid } } })
+```
+
+`locale` is the contact's own tag, as `Recipients` returned it; a host that
+builds its templates with Maizzle can call its own `createMailRenderer` inside
+the function.
+
+### One-click unsubscribe
+
+`mail.unsubscribe.url(token)` must return an `https:` URL (RFC 8058;
+`listUnsubscribe` refuses anything else). The endpoint behind it must accept
+the mail client's `POST` with `List-Unsubscribe=One-Click` and unsubscribe on
+that request alone, and should also answer a `GET` with a page for people who
+click the link in the body. Both can call the mutation or `api.unsubscribe`.
+
+`mail.unsubscribe.mailto` is optional: an address that unsubscribes whoever
+writes to it, for clients that only send mail, added to `List-Unsubscribe`
+beside the URL. Omitted, the header carries the URL alone. The host must
+process mail sent to that address itself.
+
+Use a different `secret` per environment (production, staging, local): a token
+signed in one is valid in any environment that shares the secret and the tenant ids.
+
+The token is `base64url(claims).base64url(HMAC-SHA256(secret))` with
+`{ tenant, userId, type }`; it has no expiry (an old mail's link must keep
+working) and can only switch mail off. Changing the secret invalidates old
+links. Two ways to use it:
+
+- The SDL's public `unsubscribeNotifications(token: String!): Boolean!`: no
+  session, the token names the tenant. Point `mail.unsubscribe.url` at a page
+  or endpoint that calls it (a mail client POSTs `List-Unsubscribe=One-Click` to
+  the URL, RFC 8058).
+- `api.unsubscribe(scope, token)` from your own endpoint, and
+  `api.readUnsubscribeToken(token)` to find the tenant first.
+
+Both set `email: false` for that user and type and leave `inApp` alone; a second
+click changes nothing. A forged, truncated or other-tenant token, a tenant that is unknown or deleted, or an unknown
+type, is `notifications.errors.invalid-unsubscribe`; a mandatory type is
+`notifications.errors.mandatory-type`.
+
+### The delivery log
+
+`notifications_deliveries` has one row per `{ userId, type, eventId, channel }`
+(`in-app` or `mail`), unique: the row is written first and is the lock that
+makes a redelivered event send one mail. `status` is `queued` (mail handed to
+the queue), `created`, `duplicate`, `muted` or `skipped`; a skipped row has a
+`reason`: `opted-out`, `no-address`, `inactive` or `unknown-user`. A mail row
+also keeps the `template`, the `locale` and the queue `jobId`.
+
+### Building the base templates
+
+`bun run build` runs `build:mail` first (`maizzle build` in `mail/`, output in
+`mails/`, shipped in the package and never committed). A checkout needs it
+before `bun test`, which reads `mails/`.
 
 ## The feed
 
@@ -172,13 +336,12 @@ any module in the registry; your catalogue still decides what a role holds.
 
 Reading and marking one's own notifications needs no grant, only membership:
 every resolver is keyed on the viewer, and no operation takes a user id.
-`notifications:manage` gates nothing yet: it is declared for the rules and mail
-slices.
+`notifications:manage` gates nothing yet: it is declared for a later admin slice.
 
 ## Codes
 
 `notifications.errors.unknown-type`, `.mandatory-type`, `.unknown-template`,
-`.invalid-cursor`, `.invalid-input`, in the module's `codes` and translated in
+`.invalid-cursor`, `.invalid-input`, `.invalid-unsubscribe`, in the module's `codes` and translated in
 its en/fr `texts`. A GraphQL error carries the code as its message and in
 `extensions.code`.
 
@@ -190,8 +353,7 @@ tenant-isolation spec in `perOrganization` only), with the in-memory
 
 ## Not yet
 
-- `rules` is accepted by `notificationsModule` and ignored until the rules engine ships.
-- `Mutation.unsubscribeNotifications` is declared in the SDL but not resolved until queued mail ships; see [troubleshooting](docs/troubleshooting.md).
+- The module declares no `emits`: `notifications.notification.created` (see `-contracts`) is emitted by the realtime slice, which needs an `Events` instance wired in.
 - `Subscription.notificationAdded` is declared but not resolved until the realtime slice ships.
 - The UI is a separate package.
 

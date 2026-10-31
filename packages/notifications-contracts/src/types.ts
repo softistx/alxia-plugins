@@ -39,14 +39,15 @@ export interface NotificationRule<Payload = unknown> {
 	/** The mail template; without one, no mail is sent for this rule. */
 	readonly template?: string;
 	/** The user ids to notify. */
-	readonly to: (
+	// Method syntax, so `NotificationRule<P>` fits `NotificationRule<unknown>[]` (bivariant).
+	to(
 		event: EventEnvelope<Payload>,
 		ctx: RuleContext,
-	) => readonly string[] | Promise<readonly string[]>;
+	): readonly string[] | Promise<readonly string[]>;
 	/** The values the title, body and mail template are rendered with. */
-	readonly params?: (
+	params?(
 		event: EventEnvelope<Payload>,
-	) => Readonly<Record<string, string | number | boolean | null>>;
+	): Readonly<Record<string, string | number | boolean | null>>;
 }
 
 /** Declares a rule: `rule('invoicing.invoice.overdue', { type, to, ... })`. */

@@ -4,12 +4,26 @@ export {
 	type NotificationsErrorCode,
 } from './errors';
 export {
+	type MailOptions,
 	type NotificationsApi,
 	type NotificationsOptions,
 	notificationsModule,
 } from './module';
 export { resolveChannels } from './preferences';
 export { DEFAULT_ROLES, type RoleTiers } from './roles';
+export {
+	type MailJob,
+	type MailsQueue,
+	type MailTemplate,
+	type MailTemplateContext,
+	mailJob,
+	sendMailJob,
+} from './rules/mail';
+export {
+	signUnsubscribeToken,
+	type UnsubscribeClaims,
+	verifyUnsubscribeToken,
+} from './rules/token';
 export type {
 	FeedOptions,
 	FeedPage,

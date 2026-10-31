@@ -15,6 +15,9 @@ export const baseTexts: Texts = {
 		'notifications.errors.invalid-cursor':
 			'This page of notifications is no longer valid.',
 		'notifications.errors.invalid-input': 'The request is not valid.',
+		'notifications.errors.invalid-unsubscribe':
+			'This unsubscribe link is not valid.',
+		'notifications.action.open': 'Open',
 		[`${GENERIC_TEMPLATE}.title`]: '{{title}}',
 		[`${GENERIC_TEMPLATE}.body`]: '{{body}}',
 	},
@@ -28,6 +31,9 @@ export const baseTexts: Texts = {
 		'notifications.errors.invalid-cursor':
 			"Cette page de notifications n'est plus valide.",
 		'notifications.errors.invalid-input': "La requête n'est pas valide.",
+		'notifications.errors.invalid-unsubscribe':
+			"Ce lien de désinscription n'est pas valide.",
+		'notifications.action.open': 'Ouvrir',
 		[`${GENERIC_TEMPLATE}.title`]: '{{title}}',
 		[`${GENERIC_TEMPLATE}.body`]: '{{body}}',
 	},

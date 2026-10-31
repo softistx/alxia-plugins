@@ -1,13 +1,12 @@
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { defineModule } from '@alxia/modules';
-import {
-	NOTIFICATION_CREATED,
-	type NotificationRule,
-	type NotificationType,
-	type Recipients,
+import type {
+	NotificationRule,
+	NotificationType,
+	Recipients,
 } from '@softistx/notifications-contracts';
-import { items, preferences } from './collections';
+import { deliveries, items, preferences } from './collections';
 import { CODES } from './errors';
 import { migrations } from './migrations';
 import { createResolvers } from './resolvers';
@@ -17,6 +16,14 @@ import {
 	PERMISSIONS,
 	type RoleTiers,
 } from './roles';
+import { checkRules, type MailConfig, subscribersOf } from './rules/engine';
+import type { MailsQueue, MailTemplate } from './rules/mail';
+import {
+	checkSecret,
+	type UnsubscribeClaims,
+	verifyUnsubscribeToken,
+} from './rules/token';
+import { unsubscribe } from './rules/unsubscribe';
 import {
 	createService,
 	type NotifyInput,
@@ -26,15 +33,26 @@ import {
 import { mergeTexts, type Texts } from './texts';
 
 export interface NotificationsOptions {
-	readonly ports: { readonly recipients: Recipients };
+	readonly ports: {
+		readonly recipients: Recipients;
+		/**
+		 * The host's `mails` queue (a bound `@nxgt/redis` queue of `mailJob`, or
+		 * anything with `add(job, { id })`). Required when a rule has a
+		 * `template`. The host runs the worker: `sendMailJob(mailer, job.data)`.
+		 */
+		readonly mails?: MailsQueue;
+	};
 	/** The notification types of the host. */
 	readonly types?: readonly NotificationType[];
 	/**
-	 * Rules turn host events into notifications. Accepted so a host's wiring
-	 * does not change when they are enabled; the rules engine is a later slice
-	 * and nothing reads them yet.
+	 * Rules turn host events into notifications: each becomes a subscriber of
+	 * its event (the host must declare the event in some module's `emits`).
+	 * Checked when the module is built: an unknown type or mail template, or a
+	 * rule with a `template` but no `mail` option and `ports.mails`, throws.
 	 */
 	readonly rules?: readonly NotificationRule[];
+	/** Mail: needed by rules with a `template`, and by the unsubscribe links. */
+	readonly mail?: MailOptions;
 	/**
 	 * The host's texts per locale: `<templateKey>.title` and `.body` with
 	 * `{{param}}` placeholders, and `notifications.types.<key>` labels. They win
@@ -50,6 +68,26 @@ export interface NotificationsOptions {
 	readonly now?: () => Date;
 }
 
+export interface MailOptions {
+	/** The name shown in the base templates' footer. */
+	readonly brand: string;
+	readonly unsubscribe: {
+		/** Signs the unsubscribe tokens; at least 32 characters. Keep it in the host's secrets: changing it invalidates old links. */
+		readonly secret: string;
+		/** The public one-click URL for a token, `https:` (RFC 8058): the host's endpoint calls `api.unsubscribe`. */
+		readonly url: (token: string) => string;
+		/** An address that unsubscribes whoever writes to it, for clients that only send mail. */
+		readonly mailto?: string;
+	};
+	/**
+	 * The host's mail templates by name: typed functions
+	 * `(params, { locale, brand, unsubscribeUrl }) => { subject, html, text }`.
+	 * The name `generic` is the plugin's own (title, body, optional link), used
+	 * when the host defines none.
+	 */
+	readonly templates?: Readonly<Record<string, MailTemplate>>;
+}
+
 /** The surface other modules reach through `api`, when they list `notifications` in `dependsOn`. */
 export interface NotificationsApi {
 	/**
@@ -59,6 +97,15 @@ export interface NotificationsApi {
 	 * for mandatory types.
 	 */
 	notify(scope: NotifyScope, input: NotifyInput): Promise<NotifyResult>;
+	/**
+	 * Verifies an unsubscribe token and switches the e-mail channel of its
+	 * type off for its user (the in-app channel is left alone). For the host's
+	 * public one-click endpoint; throws a `NotificationsError`
+	 * (`invalid-unsubscribe`, or `mandatory-type`) for a bad token.
+	 */
+	unsubscribe(scope: NotifyScope, token: string): Promise<UnsubscribeClaims>;
+	/** The claims of a token this module signed (to find the tenant before opening its scope), or `null`. */
+	readUnsubscribeToken(token: string): UnsubscribeClaims | null;
 }
 
 function sdl(): string {
@@ -80,21 +127,51 @@ export function notificationsModule(options: NotificationsOptions) {
 		texts,
 		now: options.now ?? (() => new Date()),
 	});
-	const api: NotificationsApi = { notify: service.notify };
+	const secret = options.mail?.unsubscribe.secret;
+	if (secret !== undefined) checkSecret(secret);
+	const types = new Map((options.types ?? []).map((type) => [type.key, type]));
+	const queue = options.ports.mails;
+	const mail: MailConfig | undefined =
+		options.mail && queue
+			? {
+					brand: options.mail.brand,
+					secret: options.mail.unsubscribe.secret,
+					unsubscribeUrl: options.mail.unsubscribe.url,
+					mailto: options.mail.unsubscribe.mailto,
+					templates: options.mail.templates ?? {},
+					queue,
+				}
+			: undefined;
+	const rules = options.rules ?? [];
+	const engine = {
+		recipients: options.ports.recipients,
+		types,
+		texts,
+		rules,
+		mail,
+	};
+	checkRules(engine);
+	const api: NotificationsApi = {
+		notify: service.notify,
+		unsubscribe: (scope, token) => unsubscribe(secret, types, scope, token),
+		readUnsubscribeToken: (token) =>
+			secret === undefined ? null : verifyUnsubscribeToken(secret, token),
+	};
 	return defineModule({
 		name: 'notifications',
 		collections: {
 			notifications_items: items,
 			notifications_preferences: preferences,
+			notifications_deliveries: deliveries,
 		},
 		typeDefs: [sdl()],
-		resolvers: createResolvers(service),
+		resolvers: createResolvers(service, api),
 		permissions: PERMISSIONS,
 		defaultGrants: defaultGrantsFor(options.roles ?? DEFAULT_ROLES),
 		codes: CODES,
 		texts,
 		migrations,
-		emits: [NOTIFICATION_CREATED],
+		subscribers: subscribersOf({ ...engine, notify: service.notify }),
 		api,
 	});
 }

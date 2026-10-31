@@ -7,6 +7,7 @@ export const CODES = [
 	'notifications.errors.unknown-template',
 	'notifications.errors.invalid-cursor',
 	'notifications.errors.invalid-input',
+	'notifications.errors.invalid-unsubscribe',
 ] as const;
 
 export type NotificationsErrorCode = (typeof CODES)[number];

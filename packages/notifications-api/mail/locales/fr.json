@@ -1,0 +1,11 @@
+{
+	"generic": {
+		"subject": "{title}",
+		"footer": "Vous recevez cet e-mail de {brand} selon vos réglages de notification.",
+		"unsubscribe": "Ne plus recevoir ce type d'e-mail"
+	},
+	"generic-action": {
+		"subject": "{title}",
+		"link-fallback": "Ou copiez ce lien dans votre navigateur :"
+	}
+}

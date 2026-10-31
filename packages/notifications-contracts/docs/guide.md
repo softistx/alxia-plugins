@@ -6,7 +6,7 @@
 |---|---|---|
 | `NotificationType`, `NotificationRule`, `rule()` | `.` | the host declares what it notifies about |
 | `Recipients`, `Contact`, `RecipientsScope` | `.` | the port the host implements |
-| `NOTIFICATION_CREATED`, `notificationCreated()` | `.` | the plugin's own event |
+| `NOTIFICATION_CREATED`, `notificationCreated()` | `.` | the plugin's reserved event; a later release adds realtime delivery and emits it |
 | `describeRecipients`, `inMemoryRecipients` | `./testing` | prove a `Recipients`, or stand one in |
 | `notifications.graphqls` | `./schema/notifications.graphqls` | the GraphQL surface |
 
