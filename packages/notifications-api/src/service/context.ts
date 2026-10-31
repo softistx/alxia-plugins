@@ -13,6 +13,8 @@ export function makeContext(options: ServiceOptions): ServiceContext {
 	}
 	return {
 		recipients: options.recipients,
+		events: options.events,
+		realtime: options.realtime,
 		types,
 		texts: options.texts,
 		now: options.now,

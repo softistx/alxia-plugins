@@ -78,4 +78,9 @@ extend type Mutation {
 extend type Subscription {
 	"A notification just created for the viewer."
 	notificationAdded: Notification!
+	"""
+	How many notifications the viewer has not read: the current count first
+	(so a reconnect resumes from it), then the new count each time it changes.
+	"""
+	notificationUnreadCountChanged: Int!
 }

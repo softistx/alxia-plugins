@@ -85,6 +85,15 @@ export interface TestHost {
 		caller?: Caller,
 	): Promise<ExecutionResult<Data>>;
 	/**
+	 * Starts a subscription as `user` in `org`: the stream of results, or one
+	 * result when the operation is refused before it starts (check
+	 * `Symbol.asyncIterator in result`). Call `return()` on the stream to end it.
+	 */
+	subscribe(
+		operation: string,
+		caller?: Caller,
+	): Promise<AsyncIterableIterator<ExecutionResult> | ExecutionResult>;
+	/**
 	 * Emits an event of the stub host module (or any module's declared type) in
 	 * `org`'s database, in its own transaction, stamped with `clock`.
 	 */

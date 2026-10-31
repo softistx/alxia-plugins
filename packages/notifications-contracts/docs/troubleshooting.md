@@ -53,7 +53,7 @@ and list the SDL file once.
 
 **When**: the host schema already has a field the plugin extends.
 **Why**: `notifications`, `notificationUnreadCount`, `notificationPreferences`,
-the four mutations and `notificationAdded` are reserved by the plugin.
+the four mutations, `notificationAdded` and `notificationUnreadCountChanged` are reserved by the plugin.
 **Fix**: remove or rename the host field.
 
 ## `Unknown type "DateTime".` (or `"Node"`)

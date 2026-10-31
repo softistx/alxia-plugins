@@ -2,8 +2,9 @@
 
 The API half of the notifications plugin, as an `@alxia/modules` module: the
 viewer's in-app feed, unread count, read marking, per-user preferences with
-mandatory types, and `notify()` for other modules. See [Not yet](#not-yet) for
-what comes in later slices, and [docs/](docs/README.md) for the roadmap and
+mandatory types, rules and queued mail, live `notificationAdded` and unread-count
+subscriptions, and `notify()` for other modules. The UI is a separate package (see
+[Not yet](#not-yet)); see [docs/](docs/README.md) for the roadmap and
 troubleshooting.
 
 Private, published to GitHub Packages (see
@@ -12,13 +13,13 @@ the registry setup).
 
 ```sh
 bun add @softistx/notifications-api @softistx/notifications-contracts \
-  @alxia/access @alxia/events @alxia/modules @alxia/tenancy @nxgt/mail @nxgt/mongo \
+  @alxia/access @alxia/events @alxia/modules @alxia/tenancy @nxgt/mail @nxgt/mongo @nxgt/redis \
   graphql zod typescript
 ```
 
 Peers: `@alxia/access` (`^0.2.0`), `@alxia/events` (`^0.1.0`), `@alxia/modules`,
-`@alxia/tenancy` (`^0.1.0`), `@nxgt/mail` (`^1.0.0`),
-`@nxgt/mongo` (`^0.24.0 || ^0.25.0`), `graphql` (`^16.0.0 || ^17.0.0`), `zod`
+`@alxia/tenancy` (`^0.1.0`), `@nxgt/mail` (`^1.2.0`),
+`@nxgt/mongo` (`^0.24.0 || ^0.25.0`), `@nxgt/redis` (`^0.12.0`), `graphql` (`^16.0.0 || ^17.0.0`), `zod`
 (`^4.6.5`), `typescript` (`^6.0.3 || ^7.0.0`).
 
 ## Exports
@@ -42,6 +43,7 @@ Everything comes from the package root (`.`).
 | `MailTemplate`, `MailTemplateContext` | types | A host mail template: a typed function returning `Rendered`. |
 | `signUnsubscribeToken`, `verifyUnsubscribeToken`, `UnsubscribeClaims` | functions, type | The signed unsubscribe token (HMAC-SHA256), for hosts that sign or check one themselves. |
 | `NotifyInput`, `NotifyResult`, `NotifyScope` | types | The argument, result and scope of `api.notify`. |
+| `notificationsChannels`, `RealtimeChannel`, `Change`, `keyOf` | const, types, function | The `notifications.changed` channel definition for the host's `defineRedis`, the port the module needs of the bound channel, and the stream key of a tenant and viewer. See [Realtime](#realtime). |
 | `NotificationsMongo` | type | A handle holding the two collections. |
 | `FeedOptions`, `FeedPage`, `NotificationView`, `PreferenceView` | types | The shapes the feed and preferences return. |
 
@@ -184,8 +186,8 @@ interface MailsQueue {
 ```
 
 The host provides the queue: a bound `@nxgt/redis` queue of the `mailJob` schema
-fits. `@nxgt/redis` is the host's own dependency, not a peer of this package,
-which only calls `add`.
+fits; the mail code itself only calls `add`. `@nxgt/redis` is also a peer
+of this package, for the realtime channel.
 
 A rule that cannot work (unknown type or template, a `template` without
 `mail` and `ports.mails`, a secret under 32 characters) throws when the module
@@ -338,10 +340,64 @@ Reading and marking one's own notifications needs no grant, only membership:
 every resolver is keyed on the viewer, and no operation takes a user id.
 `notifications:manage` gates nothing yet: it is declared for a later admin slice.
 
+## Realtime
+
+Two subscriptions, both for the viewer in their tenant only:
+
+```graphql
+subscription { notificationAdded { id type title body link createdAt } }
+subscription { notificationUnreadCountChanged }
+```
+
+- `notificationAdded` pushes each new notification, rendered in the viewer's locale.
+- `notificationUnreadCountChanged` yields the **current unread count first**, then the
+  new count each time it changes (a notification arrives, or some are marked
+  read). A client that reconnects restarts it and resumes from the count; the
+  missed notifications are in `notifications(unreadOnly: true)`. Pub/sub
+  replays nothing.
+
+Wire the channel and the events bus:
+
+```ts
+import { createEvents } from '@alxia/events';
+import { defineRedis, openRedis } from '@nxgt/redis';
+import { notificationsChannels, notificationsModule } from '@softistx/notifications-api';
+
+const redis = await openRedis(
+	defineRedis({ uri: process.env.REDIS_URL!, prefix: 'myapp', channels: notificationsChannels }),
+);
+
+const notifications = notificationsModule({
+	ports: {
+		recipients,
+		realtime: redis.channels.notificationsChanged,
+	},
+	events: () => events, // built from the registry that holds this module
+	types,
+});
+const events = createEvents({ store: tenancy, queues });
+```
+
+How it flows: `notify()` writes the item and emits `notifications.notification.created`
+in one transaction. The module's own subscriber publishes it on the
+`notifications.changed` channel once it committed, so the host runs the events
+relay and the `events.notifications` worker as for any module with
+subscribers (in a spec, `events.drain()`). Marking read publishes at once.
+Every instance holds one Redis subscription for the channel; a stream is keyed
+by tenant and viewer, and each delivery is checked again against both, so a
+subscriber of another organisation or another user receives nothing. The
+message carries ids only; the text is rendered when delivered.
+
+Without `ports.realtime` the subscriptions answer
+`notifications.errors.realtime-disabled`; `ports.realtime` needs `events`.
+`localChannels` from `@nxgt/redis` runs it in one process (a spec, a
+development run). `events` also makes `notify()` emit the event without
+realtime.
+
 ## Codes
 
 `notifications.errors.unknown-type`, `.mandatory-type`, `.unknown-template`,
-`.invalid-cursor`, `.invalid-input`, `.invalid-unsubscribe`, in the module's `codes` and translated in
+`.invalid-cursor`, `.invalid-input`, `.invalid-unsubscribe`, `.realtime-disabled`, in the module's `codes` and translated in
 its en/fr `texts`. A GraphQL error carries the code as its message and in
 `extensions.code`.
 
@@ -353,8 +409,6 @@ tenant-isolation spec in `perOrganization` only), with the in-memory
 
 ## Not yet
 
-- The module declares no `emits`: `notifications.notification.created` (see `-contracts`) is emitted by the realtime slice, which needs an `Events` instance wired in.
-- `Subscription.notificationAdded` is declared but not resolved until the realtime slice ships.
 - The UI is a separate package.
 
 See the [roadmap](docs/roadmap.md).

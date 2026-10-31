@@ -73,35 +73,74 @@ export async function feed(
 	};
 }
 
+/** One of the user's own notifications, rendered for them; `null` when it is not theirs or not (yet) visible. */
+export async function one(
+	ctx: ServiceContext,
+	scope: NotifyScope,
+	userId: string,
+	id: string,
+): Promise<NotificationView | null> {
+	if (!isObjectIdString(id)) return null;
+	const item = await scope.mongo.db.notifications_items.findFirst({
+		_id: toObjectId(id),
+		userId,
+	});
+	if (!item) return null;
+	return view(ctx, item, await localeOf(ctx, userId, tenantIdOf(scope)));
+}
+
 export const unreadCount = (
 	_ctx: ServiceContext,
 	scope: NotifyScope,
 	userId: string,
 ) => scope.mongo.db.notifications_items.count({ userId, readAt: null });
 
+/** Tells the user's live subscriptions that unread notifications were read. Best effort: pub/sub never fails the write. */
+async function announceRead(
+	ctx: ServiceContext,
+	scope: NotifyScope,
+	userId: string,
+	changed: number,
+): Promise<number> {
+	if (changed > 0 && ctx.realtime) {
+		await ctx.realtime
+			.publish({
+				tenant: tenantIdOf(scope),
+				userId,
+				kind: 'read',
+				notificationId: null,
+			})
+			.catch(() => undefined);
+	}
+	return changed;
+}
+
 /** Marks the user's own unread notifications among `ids`; other users' ids change nothing. */
-export function markRead(
+export async function markRead(
 	ctx: ServiceContext,
 	scope: NotifyScope,
 	userId: string,
 	ids: readonly string[],
 ): Promise<number> {
 	const objectIds = ids.filter(isObjectIdString).map((id) => toObjectId(id));
-	if (objectIds.length === 0) return Promise.resolve(0);
-	return scope.mongo.db.notifications_items.updateMany(
+	if (objectIds.length === 0) return 0;
+	const changed = await scope.mongo.db.notifications_items.updateMany(
 		{ userId, readAt: null, _id: { $in: objectIds } },
 		{ readAt: ctx.now() },
 		{ audit: false },
 	);
+	return announceRead(ctx, scope, userId, changed);
 }
 
-export const markAllRead = (
+export async function markAllRead(
 	ctx: ServiceContext,
 	scope: NotifyScope,
 	userId: string,
-) =>
-	scope.mongo.db.notifications_items.updateMany(
+): Promise<number> {
+	const changed = await scope.mongo.db.notifications_items.updateMany(
 		{ userId, readAt: null },
 		{ readAt: ctx.now() },
 		{ audit: false },
 	);
+	return announceRead(ctx, scope, userId, changed);
+}

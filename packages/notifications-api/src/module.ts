@@ -1,14 +1,16 @@
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { defineModule } from '@alxia/modules';
-import type {
-	NotificationRule,
-	NotificationType,
-	Recipients,
+import {
+	NOTIFICATION_CREATED,
+	type NotificationRule,
+	type NotificationType,
+	type Recipients,
 } from '@softistx/notifications-contracts';
 import { deliveries, items, preferences } from './collections';
 import { CODES } from './errors';
 import { migrations } from './migrations';
+import { announceCreated, type RealtimeChannel } from './realtime';
 import { createResolvers } from './resolvers';
 import {
 	DEFAULT_ROLES,
@@ -30,6 +32,7 @@ import {
 	type NotifyResult,
 	type NotifyScope,
 } from './service';
+import type { EventsEmitter } from './service/types';
 import { mergeTexts, type Texts } from './texts';
 
 export interface NotificationsOptions {
@@ -41,7 +44,22 @@ export interface NotificationsOptions {
 		 * `template`. The host runs the worker: `sendMailJob(mailer, job.data)`.
 		 */
 		readonly mails?: MailsQueue;
+		/**
+		 * The bound `notificationsChanged` channel of `notificationsChannels`
+		 * (`redis.channels.notificationsChanged`, or the one of `localChannels`
+		 * for one process). Without it the subscriptions answer
+		 * `notifications.errors.realtime-disabled`. Needs `events`, and the
+		 * host's relay and `events.notifications` queue to deliver.
+		 */
+		readonly realtime?: RealtimeChannel;
 	};
+	/**
+	 * The host's event bus (`createEvents(...)`), as a function because it is
+	 * built from the registry that holds this module: `() => events`. With it,
+	 * `notify` emits `notifications.notification.created` in the transaction of
+	 * the write.
+	 */
+	readonly events?: () => EventsEmitter;
 	/** The notification types of the host. */
 	readonly types?: readonly NotificationType[];
 	/**
@@ -121,8 +139,15 @@ function sdl(): string {
  */
 export function notificationsModule(options: NotificationsOptions) {
 	const texts = mergeTexts(options.texts);
+	if (options.ports.realtime && !options.events) {
+		throw new Error(
+			'notifications: ports.realtime needs the events option: the live subscriptions are fed by notifications.notification.created',
+		);
+	}
 	const service = createService({
 		recipients: options.ports.recipients,
+		events: options.events,
+		realtime: options.ports.realtime,
 		types: options.types ?? [],
 		texts,
 		now: options.now ?? (() => new Date()),
@@ -157,6 +182,13 @@ export function notificationsModule(options: NotificationsOptions) {
 		readUnsubscribeToken: (token) =>
 			secret === undefined ? null : verifyUnsubscribeToken(secret, token),
 	};
+	const subscribers: Record<string, (event: never, context: never) => unknown> =
+		{
+			...subscribersOf({ ...engine, notify: service.notify }),
+			...(options.ports.realtime
+				? { [NOTIFICATION_CREATED]: announceCreated(options.ports.realtime) }
+				: {}),
+		};
 	return defineModule({
 		name: 'notifications',
 		collections: {
@@ -171,7 +203,8 @@ export function notificationsModule(options: NotificationsOptions) {
 		codes: CODES,
 		texts,
 		migrations,
-		subscribers: subscribersOf({ ...engine, notify: service.notify }),
+		emits: [NOTIFICATION_CREATED],
+		subscribers,
 		api,
 	});
 }
