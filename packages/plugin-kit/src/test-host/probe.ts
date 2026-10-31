@@ -1,7 +1,7 @@
 import { requirePermission } from '@alxia/access';
-import type { EventEnvelope, SubscriberContext } from '@alxia/events';
+import type { EventEnvelope } from '@alxia/events';
 import { defineModule } from '@alxia/modules';
-import { defineCollection, id, type Mongo } from '@nxgt/mongo';
+import { defineCollection, id } from '@nxgt/mongo';
 import { z } from 'zod';
 import type { TestHostContext } from './host';
 
@@ -17,13 +17,21 @@ export const probeItems = defineCollection({
 	actors: { type: z.string() },
 });
 
-type Items = { probe_items: typeof probeItems };
+/** The one collection handle this module's code uses, spelled out. */
+interface ProbeMongo {
+	db: {
+		probe_items: {
+			create(doc: { text: string }): Promise<unknown>;
+			findMany(filter: object): Promise<Array<{ text: string }>>;
+		};
+	};
+}
 
 /** The module's handles from a scope. */
 function handles(ctx: TestHostContext, scope: unknown) {
 	// Safe: the module is in the registry; the scope comes from the guard.
 	return ctx.tenancy.forModule(scope as never, 'probe' as never) as unknown as {
-		mongo: Mongo<Items>;
+		mongo: ProbeMongo;
 	};
 }
 
@@ -46,7 +54,7 @@ extend type Mutation { probeAdd(text: String!): Boolean! }`,
 				const scope = await requirePermission(ctx as never, 'probe:read');
 				const { mongo } = handles(ctx, scope);
 				return (await mongo.db.probe_items.findMany({})).map(
-					(item: { text: string }) => item.text,
+					(item) => item.text,
 				);
 			},
 		},
@@ -63,9 +71,9 @@ extend type Mutation { probeAdd(text: String!): Boolean! }`,
 	subscribers: {
 		'host.stub.happened': async (
 			event: EventEnvelope,
-			// Safe: the registry type is not registered here, so the narrowed context
-			// is spelled out as the one handle the subscriber uses.
-			context: Pick<SubscriberContext, 'mongo'> & { mongo: Mongo<Items> },
+			// Safe: the registry is not registered, so the context's narrowed mongo is
+			// spelled out as the one handle the subscriber uses.
+			context: { mongo: ProbeMongo },
 		) => {
 			const { label } = event.payload as { label: string };
 			await context.mongo.db.probe_items.create({ text: `event:${label}` });
