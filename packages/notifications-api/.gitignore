@@ -2,3 +2,5 @@
 /mails/
 # Written by maizzle each time mail/maizzle.config.ts loads.
 /mail/.maizzle/
+# Renderer types the i18n plugin writes at each build.
+/mail/generated/
