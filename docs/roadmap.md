@@ -7,8 +7,8 @@ What the alxia plugins give a host application, by stage. Plan:
 
 - **Shared kernel** (`@alxia/modules`, `@alxia/tenancy`, `@alxia/access`,
   `@alxia/events`, in softistx/alxia): modules a host composes, one database
-  per organisation, permissions and guards, events with a transactional
-  outbox. Every plugin builds on it. softistx/alxia#455–#458.
+  per organisation (or a single database for a single-tenant host),
+  permissions and guards, events with a transactional outbox. Every plugin builds on it. softistx/alxia#455–#458.
 - **schoolz moves to one database per school** (schoolz-api#279), in parallel
   with the kernel.
 

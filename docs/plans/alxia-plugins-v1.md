@@ -107,7 +107,8 @@ Each port ships a conformance suite (`@softistx/notifications-contracts/testing`
 ### 2.5 Tenancy (`@alxia/tenancy`)
 
 - **One model for every host** (owner, 2026-10-31): a shared **core** database (accounts, organisation registry, cross-organisation data) plus **one database per organisation**. This is operix's model today. schoolz moves to it in slice S0 (one database per school; accounts, families/guardians spanning schools and shared reference data stay in core).
-- `TenantStore` interface: `databaseOf(tenant)`, `scope(request)`, `eachTenant(fn)`, `provision(tenant)`. Implementation extracted from operix `src/core/tenancy/*`.
+- `TenantStore` interface: `databaseOf(tenant)`, `scope(request)`, `eachTenant(fn)`, `provision(tenant)`. Two implementations (owner, 2026-10-31, decision 11): `perOrganization` (core database plus one database per organisation, extracted from operix `src/core/tenancy/*`) and `single` (one database, a fixed tenant, no header; `eachTenant` visits that one tenant).
+- **Plugins work in both modes unchanged**: no plugin code, migration or job assumes more than one tenant or names a database. The plugin-kit test host runs each plugin's conformance specs in both modes.
 - Request scope comes from a configurable header (default `x-organization-id`; schoolz keeps `x-school-id` through this option), with a membership check through a host port (`IsMember`).
 - Plugin code touches only `ModuleMongo` handles from the scope. It never names a database.
 - `provision` runs `db:sync` (indexes) and migrations for every registered module, plugins included.
@@ -168,7 +169,7 @@ route("organizations/:slug", "routes/organization/layout.tsx", [
 ### 2.11 Testing strategy
 
 - **Unit**: rules, templates and preference resolution are pure functions, tested in their own package.
-- **Test host** (`@softistx/plugin-kit/test-host`): an in-memory Mongo replica set and a fake tenancy with two orgs. It registers the plugin plus a stub host module (users, an event emitter) and stub ports, and exposes `graphql(op, { org, user })`, `emit()`, `drain()`, `sentMails()` and `clock`. All `-api` integration specs run on it, including a tenant-isolation spec.
+- **Test host** (`@softistx/plugin-kit/test-host`): an in-memory Mongo replica set and a fake tenancy, either two orgs (`perOrganization`) or one (`single`). It registers the plugin plus a stub host module (users, an event emitter) and stub ports, and exposes `graphql(op, { org, user })`, `emit()`, `drain()`, `sentMails()` and `clock`. All `-api` integration specs run on it, including a tenant-isolation spec; the plugin's conformance specs run in both modes.
 - **Contract**: port conformance suites run in each host. A host-side smoke spec boots the real host with the plugin.
 - **UI**: vitest + Testing Library with plugin mocks. Each host adds one Playwright spec per adopted plugin screen (phone viewport, axe).
 
@@ -207,7 +208,7 @@ Conventions: Conventional Commits. One integration branch `feat/<slug>` off `dev
 
 **K2 `@alxia/tenancy`**
 - Scope: `TenantStore` interface; core database + database-per-org implementation (organization-db, request-scope from a configurable header, organization-context with an `IsMember` port, each-database migrate/sync, provision); isolation spec.
-- Acceptance: operix tenancy specs ported and green; header name configurable (covers schoolz's `x-school-id`).
+- Acceptance: operix tenancy specs ported and green; header name configurable (covers schoolz's `x-school-id`); a `single` store (one database, fixed tenant) passes the same `TenantStore` contract specs.
 - Depends on: K1.
 
 **K3 `@alxia/access`**
@@ -332,4 +333,5 @@ All slices merged through their integration branches into `develop`. Packages pu
 | 7 | softistx/alxia-plugins: private Bun monorepo, changesets, independent versions, splittable. Packages `@softistx/<plugin>-api/-ui/-contracts` on GitHub Packages via GITHUB_TOKEN (`packages: write`, environment `npm`, branch develop). Consumers use a bunfig scope with `$GITHUB_TOKEN` (no `.npmrc`). |
 | 8 | Pilot: notifications v1 (feed, unread, realtime via subscription, queued mail, preferences per user and type; push and digests in v2). Host declares rules; plugin provides engine, templates and `notify()`. schoolz adopts first, then operix. |
 | 9 | The alxia-plugins session coordinates: plan, issues, roadmap, kernel work via agents, adoption PRs requested from app sessions. |
-| 10 | One tenancy model for every host: a shared core database plus one database per organisation (operix's model). schoolz is proposed to move to one database per school (S0), with cross-school data (accounts, families/guardians, reference data) kept in core. `@alxia/tenancy` ships this single strategy; the request header name is configurable. |
+| 10 | One tenancy model for every host: a shared core database plus one database per organisation (operix's model). schoolz is proposed to move to one database per school (S0), with cross-school data (accounts, families/guardians, reference data) kept in core. `@alxia/tenancy` ships this strategy; the request header name is configurable. |
+| 11 | Plugins also run in a single-tenant host (2026-10-31): `@alxia/tenancy` ships a `single` store (one database, fixed tenant) beside `perOrganization`, and plugin specs run in both modes. |
