@@ -76,7 +76,7 @@ export async function emitEvent(
 	const mongo = await parts.tenancy.databaseOf(tenant);
 	await mongo.transaction(async (tx) => {
 		await parts.events.emit(
-			// Temporary, until nxgt-data#316: the harness store is typed loosely, so `tx`
+			// Temporary, until @nxgt/mongo#316: the harness store is typed loosely, so `tx`
 			// is `Mongo<any>`, which @nxgt/mongo 0.25.1 no longer assigns to `EventsMongo`.
 			{ tenant, mongo: tx as unknown as EventsMongo },
 			{ occurredAt: parts.clock.now(), ...event },
