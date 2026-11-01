@@ -1,6 +1,6 @@
 {
 	"name": "@softistx/notifications-api",
-	"version": "0.0.0",
+	"version": "0.1.0",
 	"description": "The notifications plugin's API module: the in-app feed, unread count, per-user preferences with mandatory types, and notify() for other modules, on @alxia/modules",
 	"license": "UNLICENSED",
 	"type": "module",
