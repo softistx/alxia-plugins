@@ -1,0 +1,34 @@
+{
+	"menu": {
+		"feed": "Notifications",
+		"preferences": "Réglages des notifications"
+	},
+	"feed": {
+		"title": "Notifications",
+		"settings": "Réglages des notifications",
+		"loadFailed": "Les notifications n'ont pas pu être lues.",
+		"actionFailed": "Ce changement n'a pas pu être enregistré."
+	},
+	"preferences": {
+		"title": "Réglages des notifications",
+		"description": "Choisissez comment chaque type de notification vous parvient.",
+		"inApp": "Dans l'application",
+		"email": "Par e-mail",
+		"mandatory": "Obligatoire : celle-ci ne peut pas être désactivée.",
+		"saveFailed": "Le changement de « {label} » n'a pas pu être enregistré.",
+		"emptyTitle": "Rien à régler pour le moment",
+		"emptyDescription": "Aucun type de notification n'est configurable pour l'instant."
+	},
+	"unsubscribe": {
+		"title": "Se désabonner des e-mails",
+		"description": "Vous ne recevrez plus ce type d'e-mail. Vous pourrez le réactiver dans vos réglages de notifications.",
+		"confirm": "Me désabonner",
+		"missingToken": "Ce lien de désabonnement est incomplet. Ouvrez à nouveau le lien reçu par e-mail.",
+		"doneTitle": "Vous êtes désabonné",
+		"doneDescription": "Nous ne vous enverrons plus ces e-mails.",
+		"failed": "Ce lien a expiré ou n'est pas valide. Utilisez le lien d'un e-mail plus récent, ou modifiez vos choix dans les réglages de notifications."
+	},
+	"bell": {
+		"viewAll": "Voir toutes les notifications"
+	}
+}

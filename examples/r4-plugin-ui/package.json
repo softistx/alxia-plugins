@@ -1,0 +1,37 @@
+{
+	"name": "@example/r4-plugin-ui",
+	"version": "0.0.0",
+	"private": true,
+	"description": "R4 fixture: a plugin UI package whose route modules ship as compiled ESM. Never published.",
+	"type": "module",
+	"exports": {
+		"./routes/*": {
+			"types": "./dist/routes/*.d.ts",
+			"import": "./dist/routes/*.js"
+		}
+	},
+	"files": [
+		"dist"
+	],
+	"scripts": {
+		"build": "bun run ../../build.ts",
+		"typecheck": "tsc --noEmit"
+	},
+	"alxia": {
+		"entrypoints": [
+			"src/routes/feed.tsx"
+		]
+	},
+	"dependencies": {
+		"@softistx/plugin-kit": "workspace:^"
+	},
+	"devDependencies": {
+		"@types/react": "^19.3.0",
+		"react": "^19.3.1",
+		"react-router": "^8.5.1"
+	},
+	"peerDependencies": {
+		"react": "^19.0.0",
+		"react-router": "^8.0.0"
+	}
+}

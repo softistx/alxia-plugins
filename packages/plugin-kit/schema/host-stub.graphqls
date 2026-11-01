@@ -1,0 +1,29 @@
+# What a plugin's SDL assumes the host provides, as one stub. Plugin codegen
+# (API resolvers, UI operations) and the repository's SDL merge check run
+# against this file plus the plugin's `schema/*.graphqls`. A host does not
+# include it: its own schema already has all of this.
+#
+# The plugin SDL uses `extend type Query | Mutation | Subscription` and its
+# own types, and nothing else of the host's. A plugin type name that appears
+# here is a collision.
+
+"A point in time, serialised as an ISO 8601 string."
+scalar DateTime
+
+"An object with a globally unique id."
+interface Node {
+	id: ID!
+}
+
+type Query {
+	"Present so `extend type Query` has a base; a real host has many fields."
+	hostStubVersion: String!
+}
+
+type Mutation {
+	hostStubPing: Boolean!
+}
+
+type Subscription {
+	hostStubTick: Int!
+}

@@ -123,7 +123,7 @@ Each port ships a conformance suite (`@softistx/notifications-contracts/testing`
 | Item | Owner | Rule |
 |---|---|---|
 | Collections | plugin | names prefixed `<plugin>_` (e.g. `notifications_items`); the registry rejects duplicates; plugins never write host collections |
-| Migrations | plugin | ids `<plugin>/NNNN-slug`, run by host `db:migrate` in `dependsOn` order, forward-only |
+| Migrations | plugin | ids `<plugin>.NNNN-slug`, run by host `db:migrate` in `dependsOn` order, forward-only |
 | Error codes | plugin | `<plugin>.errors.<slug>`, in `codes` |
 | Texts (codes, mail, notification titles) | plugin ships `texts` (en, fr); host may override by key | loaded into the host's translations store by the registry, as host module texts are |
 | UI strings | `-ui` `locales/*.json`, namespace `<plugin>` | merged at build (§2.10) |
@@ -144,7 +144,7 @@ export interface UiPlugin {
   menu: ReadonlyArray<{ id: string; labelKey: string; icon: string; to: string;
     permission?: string; placement: "side" | "app-bar" | "settings" }>;
   locales: Record<Locale, Record<string, unknown>>;
-  mocks: { handlers: GraphQLHandler[]; seed?: (db: MockDb) => void };
+  mocks?: { handlers: RequestHandler[]; seed?: (db: MockState) => void }; // optional: the host takes it from "<plugin>-ui/mocks"
 }
 export function pluginRoute(pkgFile: string /* "@softistx/x-ui/routes/feed" */): string; // path relative to appDirectory
 ```
@@ -164,7 +164,7 @@ route("organizations/:slug", "routes/organization/layout.tsx", [
 ### 2.10 i18n and mocks merge
 
 - i18n: the host's i18n setup spreads `notificationsUi.locales[lng]` under the namespace `notifications`. A test fails if a plugin key collides with a host key.
-- Mocks: the host's `app/mocks/index.ts` concatenates `notificationsUi.mocks.handlers` and calls `seed`. Plugin handlers use `@nxgt/msw-graphql` against the plugin's own operations.
+- Mocks: the host's `app/mocks/index.ts` concatenates the plugin's `mocks.handlers` (imported from `@softistx/notifications-ui/mocks`, so the main entry stays free of `msw`) and calls `seed`. Plugin handlers use `@nxgt/msw-graphql` against the plugin's own operations.
 
 ### 2.11 Testing strategy
 

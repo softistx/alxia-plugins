@@ -1,0 +1,86 @@
+# The notifications plugin's GraphQL surface. It extends the host's Query,
+# Mutation and Subscription and assumes only `DateTime`, `ID` and `Node`.
+# Every type is prefixed `Notification`, so nothing collides with the host.
+
+"One in-app notification of the viewer."
+type Notification implements Node {
+	id: ID!
+	"The notification type's key, for example `invoice-overdue`."
+	type: String!
+	"The title, already translated for the viewer."
+	title: String!
+	"The body, already translated for the viewer."
+	body: String
+	"A path inside the application the notification points to."
+	link: String
+	"Null while unread."
+	readAt: DateTime
+	createdAt: DateTime!
+}
+
+type NotificationPageInfo {
+	hasNextPage: Boolean!
+	"Pass it as `after` to get the next page."
+	endCursor: String
+}
+
+"A page of notifications, newest first."
+type NotificationConnection {
+	nodes: [Notification!]!
+	pageInfo: NotificationPageInfo!
+	"Every notification matching the filter, not only this page."
+	totalCount: Int!
+}
+
+"The viewer's choice of channels for one notification type."
+type NotificationPreference {
+	"The notification type's key."
+	type: String!
+	"The type's label, already translated."
+	label: String!
+	inApp: Boolean!
+	email: Boolean!
+	"A mandatory type cannot be switched off: the flags are read-only."
+	mandatory: Boolean!
+}
+
+input NotificationPreferenceInput {
+	type: String!
+	inApp: Boolean!
+	email: Boolean!
+}
+
+extend type Query {
+	"The viewer's notifications, newest first."
+	notifications(
+		first: Int = 20
+		after: String
+		unreadOnly: Boolean = false
+	): NotificationConnection!
+	"How many notifications the viewer has not read."
+	notificationUnreadCount: Int!
+	"One entry per notification type, with the viewer's choice applied over the defaults."
+	notificationPreferences: [NotificationPreference!]!
+}
+
+extend type Mutation {
+	"Marks the given notifications read; returns how many changed."
+	markNotificationsRead(ids: [ID!]!): Int!
+	"Marks every unread notification of the viewer read; returns how many changed."
+	markAllNotificationsRead: Int!
+	setNotificationPreference(
+		input: NotificationPreferenceInput!
+	): NotificationPreference!
+	"One-click unsubscribe from the link in a mail. The signed token is the credential, no session is needed."
+	unsubscribeNotifications(token: String!): Boolean!
+}
+
+extend type Subscription {
+	"A notification just created for the viewer."
+	notificationAdded: Notification!
+	"""
+	How many notifications the viewer has not read: the current count first
+	(so a reconnect resumes from it), then the new count each time it changes.
+	"""
+	notificationUnreadCountChanged: Int!
+}

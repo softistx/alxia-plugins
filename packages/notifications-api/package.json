@@ -1,0 +1,83 @@
+{
+	"name": "@softistx/notifications-api",
+	"version": "0.0.0",
+	"description": "The notifications plugin's API module: the in-app feed, unread count, per-user preferences with mandatory types, and notify() for other modules, on @alxia/modules",
+	"license": "UNLICENSED",
+	"type": "module",
+	"main": "./dist/index.js",
+	"types": "./dist/index.d.ts",
+	"files": [
+		"dist",
+		"mails",
+		"docs",
+		"README.md",
+		"package.json"
+	],
+	"exports": {
+		".": {
+			"types": "./dist/index.d.ts",
+			"import": "./dist/index.js",
+			"default": "./dist/index.js"
+		},
+		"./package.json": "./package.json"
+	},
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/softistx/alxia-plugins.git",
+		"directory": "packages/notifications-api"
+	},
+	"publishConfig": {
+		"registry": "https://npm.pkg.github.com",
+		"access": "restricted"
+	},
+	"scripts": {
+		"build": "bun run build:mail && bun run ../../build.ts",
+		"build:mail": "bun run scripts/build-mail.ts",
+		"pretest": "bun run build:mail",
+		"test": "bun test ./src/ ./scripts/",
+		"typecheck": "tsc --noEmit"
+	},
+	"alxia": {
+		"entrypoints": [
+			"src/index.ts"
+		]
+	},
+	"dependencies": {},
+	"devDependencies": {
+		"@alxia/access": "^0.2.0",
+		"@alxia/events": "^0.1.1",
+		"@alxia/modules": "^0.1.0",
+		"@alxia/tenancy": "^0.1.1",
+		"@formatjs/icu-messageformat-parser": "3.5.20",
+		"@graphql-tools/schema": "^10.0.0",
+		"@maizzle/framework": "6.1.7",
+		"@maizzle/tailwindcss": "1.5.6",
+		"@nxgt/mail": "^1.2.0",
+		"@nxgt/mail-config": "1.0.3",
+		"@nxgt/mail-i18n": "1.0.2",
+		"@nxgt/mail-ui": "1.0.1",
+		"@nxgt/mongo": "^0.25.2",
+		"@nxgt/redis": "^0.13.0",
+		"@softistx/notifications-contracts": "workspace:*",
+		"@softistx/plugin-kit": "workspace:*",
+		"@types/bun": "^1.4.4",
+		"graphql": "^16.0.0",
+		"mongodb": "^7.7.0",
+		"mongodb-memory-server-core": "^11.3.0",
+		"vue": "3.5.43",
+		"zod": "^4.6.5"
+	},
+	"peerDependencies": {
+		"@alxia/access": "^0.2.0",
+		"@alxia/events": "^0.1.0",
+		"@alxia/modules": "^0.1.0",
+		"@alxia/tenancy": "^0.1.0",
+		"@nxgt/mail": "^1.2.0",
+		"@nxgt/mongo": "^0.24.0 || ^0.25.0",
+		"@nxgt/redis": "^0.13.0",
+		"@softistx/notifications-contracts": "^0.1.0",
+		"graphql": "^16.0.0 || ^17.0.0",
+		"typescript": "^6.0.3 || ^7.0.0",
+		"zod": "^4.6.5"
+	}
+}

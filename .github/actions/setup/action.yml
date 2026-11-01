@@ -1,0 +1,26 @@
+name: 'Setup'
+description: 'Common setup steps for CI jobs'
+
+runs:
+  using: 'composite'
+  steps:
+    # Node for the tools that run under node (Vite, React Router): the
+    # self-hosted runners' system Node is old.
+    - name: Setup Node
+      uses: actions/setup-node@v4
+      with:
+        node-version: '24'
+    # Runners carry no Bun, and the version must match the one
+    # the lockfile was written with.
+    - name: Setup Bun
+      uses: oven-sh/setup-bun@v2
+      with:
+        bun-version: 1.4.4
+    - name: Install dependencies
+      # @alxia/* are public on npmjs and need no token. A dependency on a
+      # @softistx/* package from outside the workspace would read $GITHUB_TOKEN
+      # through bunfig.toml, which the calling job sets.
+      #
+      # No Biome step: ci.yml runs the Biome bun.lock resolved, `bunx biome ci`.
+      run: bun i --frozen-lockfile
+      shell: bash
