@@ -1,5 +1,7 @@
 # @softistx/notifications-ui
 
+> **Deprecated.** This package is abandoned (2026-10-31) and will receive no further release. Do not adopt it.
+
 The UI half of the notifications plugin for a React Router host: the feed, a
 bell with a live unread count, the notification preferences and the public
 one-click unsubscribe page, all on `@nxgt/material`. It talks to

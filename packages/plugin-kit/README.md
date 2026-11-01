@@ -1,5 +1,7 @@
 # @softistx/plugin-kit
 
+> **Deprecated.** This package is abandoned (2026-10-31) and will receive no further release. Do not adopt it.
+
 What a host application and its alxia plugins share. A plugin's UI package
 exports a `UiPlugin`; the host composes it explicitly, at build time. A plugin's
 API package is an `@alxia/modules` module; the `test-host` subpath boots it
