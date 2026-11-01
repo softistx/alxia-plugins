@@ -39,27 +39,39 @@ export async function inPublishOrder() {
 	return waves(packages).flat();
 }
 
-/** Already on the registry at this exact version? Then there is nothing to do. */
-async function isPublished(name: string, version: string): Promise<boolean> {
+/**
+ * Already on the registry at this exact version? Then there is nothing to do.
+ *
+ * Reads the packument: GitHub Packages answers 405 on the per-version path
+ * (`/<name>/<version>`), and 404 on the packument of a package never published.
+ */
+export async function isPublished(
+	name: string,
+	version: string,
+): Promise<boolean> {
 	const token = process.env.GITHUB_TOKEN;
-	const res = await fetch(
-		`${REGISTRY}/${name.replace('/', '%2F')}/${version}`,
-		{
-			headers: token ? { authorization: `Bearer ${token}` } : {},
+	const res = await fetch(`${REGISTRY}/${name.replace('/', '%2F')}`, {
+		headers: {
+			accept: 'application/json',
+			...(token ? { authorization: `Bearer ${token}` } : {}),
 		},
-	).catch((error: unknown) => {
+	}).catch((error: unknown) => {
 		throw new Error(`could not reach the registry for ${name}@${version}`, {
 			cause: error,
 		});
 	});
 	// 404 means not published. Anything else but 200 is not a safe "no": a 401
 	// would make every package look unpublished and fail at publish instead.
-	if (res.status !== 200 && res.status !== 404) {
+	if (res.status === 404) return false;
+	if (res.status !== 200) {
 		throw new Error(
 			`registry answered ${res.status} for ${name}@${version}: check $GITHUB_TOKEN (packages: read)`,
 		);
 	}
-	return res.status === 200;
+	const packument = (await res.json()) as {
+		versions?: Record<string, unknown>;
+	};
+	return version in (packument.versions ?? {});
 }
 
 async function main(): Promise<void> {
