@@ -1,5 +1,7 @@
 # @softistx/notifications-contracts
 
+> **Deprecated.** This package is abandoned (2026-10-31) and will receive no further release. Do not adopt it.
+
 What the notifications plugin and its host agree on, with no runtime
 dependency: the types a host declares (`NotificationType`, `NotificationRule`),
 the `Recipients` port the host implements, the event reserved for created notifications, the

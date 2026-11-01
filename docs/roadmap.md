@@ -3,20 +3,17 @@
 What the alxia plugins give a host application, by stage. Plan:
 [plans/alxia-plugins-v1.md](plans/alxia-plugins-v1.md). Tracking: #7.
 
-## Now
+## Not planned
 
-- **schoolz moves to one database per school** (schoolz-api#279).
-- **Kernel adoption by the hosts**: operix-api (#54, #139), then
-  schoolz-api (#280, #281).
-
-## Later
-
-- **Notifications in the hosts**: schoolz first (schoolz-api#282,
-  schoolz-ui#541), then operix (operix-api#140, operix-ui#131).
-- **Kernel phase 2** with the invoicing plugin: numbering, organisation
-  settings, `defineDocument`.
-- A public `@alxia/plugins` for the UI manifest and route helper, once a
-  second plugin exists.
+- **All plugin work.** Abandoned on 2026-10-31 (owner): the plugin architecture
+  diverges from the alxia apps; `@softistx/*` 0.1.0 deprecated, repository
+  archived. Dropped: notifications in the hosts (schoolz-api#282,
+  schoolz-ui#541, operix-api#140, operix-ui#131), the invoicing plugin, a
+  public `@alxia/plugins`.
+- **Not affected**: the `@alxia/*` kernel stays, and its adoption by the hosts
+  (operix-api #54, #139; schoolz-api #280, #281) and kernel phase 2 continue,
+  tracked in softistx/alxia. schoolz's one database per school shipped
+  (schoolz-api#302).
 
 ## Not planned (v1)
 
@@ -34,7 +31,7 @@ What the alxia plugins give a host application, by stage. Plan:
   `@alxia/tenancy` 0.1.0, `@alxia/access` 0.1.0, `@alxia/events` 0.1.0.
 - **Plugin workspace and `@softistx/plugin-kit`** (#1): the UI manifest, the
   route helper, i18n and mock merges, a test host. `@softistx/plugin-kit` 0.1.0.
-- **Notifications v1** (#2–#6): an in-app feed with a live unread count, queued
+- **Notifications v1 (deprecated)** (#2–#6): an in-app feed with a live unread count, queued
   mail with one-click unsubscribe, preferences per user and type, `notify()` for
   direct sends, and rules the host declares on its events.
   `@softistx/notifications-contracts` 0.1.0, `@softistx/notifications-api` 0.1.0,

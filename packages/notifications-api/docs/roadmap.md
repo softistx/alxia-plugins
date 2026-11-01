@@ -2,10 +2,6 @@
 
 What the notifications API gives a host application, by stage. No dates.
 
-## Now
-
-- Nothing in flight.
-
 ## Shipped
 
 - First release:
@@ -17,3 +13,7 @@ What the notifications API gives a host application, by stage. No dates.
   - Realtime: `notificationAdded` and `notificationUnreadCountChanged`, fed by `notifications.notification.created` and fanned out across instances on a `@nxgt/redis` channel, filtered to the viewer and the tenant.
 
 The UI is a separate package, `@softistx/notifications-ui`.
+
+## Not planned
+
+- Abandoned on 2026-10-31: the plugin architecture diverges from the alxia apps; `@softistx/*` 0.1.0 deprecated, repository archived.

@@ -1,5 +1,7 @@
 # @softistx/notifications-api
 
+> **Deprecated.** This package is abandoned (2026-10-31) and will receive no further release. Do not adopt it.
+
 The API half of the notifications plugin, as an `@alxia/modules` module: the
 viewer's in-app feed, unread count, read marking, per-user preferences with
 mandatory types, rules and queued mail, live `notificationAdded` and unread-count

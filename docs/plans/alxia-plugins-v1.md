@@ -1,5 +1,7 @@
 # alxia plugins — implementation plan v1
 
+Status: abandoned 2026-10-31 (owner). The plugin architecture diverges from the alxia apps; see the root roadmap.
+
 Status: approved by the owner on 2026-10-31 (decisions in §10). Coordinating session: `softistx/alxia-plugins`. Tracking issue: #7. Roadmap: [docs/roadmap.md](../roadmap.md).
 Pilot: notifications v1. Kernel: public `softistx/alxia` (`@alxia/*`, npm). Plugins: private `softistx/alxia-plugins` (`@softistx/*`, GitHub Packages).
 
