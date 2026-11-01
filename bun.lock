@@ -51,7 +51,7 @@
     },
     "packages/notifications-api": {
       "name": "@softistx/notifications-api",
-      "version": "0.0.0",
+      "version": "0.1.0",
       "devDependencies": {
         "@alxia/access": "^0.2.0",
         "@alxia/events": "^0.1.1",
@@ -92,7 +92,7 @@
     },
     "packages/notifications-contracts": {
       "name": "@softistx/notifications-contracts",
-      "version": "0.0.0",
+      "version": "0.1.0",
       "devDependencies": {
         "@alxia/events": "^0.1.1",
         "@softistx/plugin-kit": "workspace:*",
@@ -111,7 +111,7 @@
     },
     "packages/notifications-ui": {
       "name": "@softistx/notifications-ui",
-      "version": "0.0.0",
+      "version": "0.1.0",
       "devDependencies": {
         "@nxgt/material": "^3.88.0",
         "@nxgt/msw-graphql": "^0.7.0",
@@ -157,7 +157,7 @@
     },
     "packages/plugin-kit": {
       "name": "@softistx/plugin-kit",
-      "version": "0.0.0",
+      "version": "0.1.0",
       "devDependencies": {
         "@alxia/access": "^0.2.0",
         "@alxia/events": "^0.1.1",
