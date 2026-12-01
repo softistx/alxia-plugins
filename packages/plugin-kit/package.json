@@ -2,7 +2,7 @@
 	"name": "@softistx/plugin-kit",
 	"version": "0.1.0",
 	"description": "What a host and its alxia plugins share: the UI plugin manifest, the route helper, the i18n and mock merges, the BFF host context, the host stub SDL and a test host",
-	"license": "UNLICENSED",
+	"license": "MIT",
 	"type": "module",
 	"main": "./dist/index.js",
 	"types": "./dist/index.d.ts",

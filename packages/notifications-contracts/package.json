@@ -2,7 +2,7 @@
 	"name": "@softistx/notifications-contracts",
 	"version": "0.1.0",
 	"description": "What the notifications plugin and its host agree on: notification types and rules, the Recipients port with its conformance suite, the plugin's own event and the GraphQL SDL",
-	"license": "UNLICENSED",
+	"license": "MIT",
 	"type": "module",
 	"main": "./dist/index.js",
 	"types": "./dist/index.d.ts",

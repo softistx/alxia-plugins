@@ -20,7 +20,7 @@ jobs:
     name: CI
     # The organisation's self-hosted runners, not GitHub's hosted ones. They
     # are not ephemeral: every tool is installed by the steps below.
-    runs-on: [self-hosted, linux, x64]
+    runs-on: ${{ fromJSON(vars.CI_RUNNER_LIBS || '"ubuntu-latest"') }}
     timeout-minutes: 30
     env:
       GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
