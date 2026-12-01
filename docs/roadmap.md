@@ -7,13 +7,12 @@ What the alxia plugins give a host application, by stage. Plan:
 
 - **All plugin work.** Abandoned on 2026-10-31 (owner): the plugin architecture
   diverges from the alxia apps; `@softistx/*` 0.1.0 deprecated, repository
-  archived. Dropped: notifications in the hosts (schoolz-api#282,
-  schoolz-ui#541, operix-api#140, operix-ui#131), the invoicing plugin, a
+  archived. Dropped: notifications in the hosts (issues in the host apps), the invoicing plugin, a
   public `@alxia/plugins`.
 - **Not affected**: the `@alxia/*` kernel stays, and its adoption by the hosts
-  (operix-api #54, #139; schoolz-api #280, #281) and kernel phase 2 continue,
-  tracked in softistx/alxia. schoolz's one database per school shipped
-  (schoolz-api#302).
+  (host app issues) and kernel phase 2 continue,
+  tracked in softistx/alxia. A school-management app's one database per school shipped
+  (host app issue).
 
 ## Not planned (v1)
 

@@ -2,7 +2,7 @@
 	"name": "@softistx/notifications-ui",
 	"version": "0.1.0",
 	"description": "The notifications plugin's screens for a React Router host: the feed, the bell with a live unread count, the preferences and the public unsubscribe page, on @nxgt/material",
-	"license": "UNLICENSED",
+	"license": "MIT",
 	"type": "module",
 	"main": "./dist/index.js",
 	"types": "./dist/index.d.ts",
